@@ -9,6 +9,8 @@ mv $R/opt/bonbon.neu $R/opt/bonbon
 chmod 755 $R/opt/bonbon $R/opt/bonbon/wm/bonbonwm $R/opt/bonbon/session/start
 cp $S/theme/gtk.css $R/usr/share/themes/Bonbon/gtk-3.0/gtk.css
 for f in bonbon-invert bonbon-pkg bonbon-install bonbon-update; do install -m755 $S/session/$f $R/usr/local/bin/$f; done
+# Browser & Co.: keine zweiten Fensterknoepfe, der Fenstermanager hat schon welche
+for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-layout=:\ngtk-font-name=Ubuntu 11\n' > $R/etc/gtk-$v/settings.ini; done
 # Zusatzpakete (auch beim Update auf schon installierten Systemen)
 if [ -z "$R" ] && ! dpkg -s gir1.2-vte-2.91 >/dev/null 2>&1; then
   apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gir1.2-vte-2.91

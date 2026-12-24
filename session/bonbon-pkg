@@ -1,21 +1,21 @@
-#!/bin/sh
-# Einziger Root-Helfer des AppStores: nur feste Pakete
+#!/bin/bash
+# Root-Helfer des AppStores: nur Pakete aus apps.tsv
 set -e
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
-case "$1" in install|remove) ;; *) exit 2;; esac
-case "$2:$3" in
- flatpak:io.mrarm.mcpelauncher|flatpak:org.mozilla.firefox) ;;
- apt:libreoffice-writer|apt:gnumeric|apt:vlc|apt:gimp|apt:galculator|apt:gpicview|apt:evince|apt:supertux) ;;
- *) exit 2;;
-esac
-if [ "$2" = apt ]; then
-  [ "$1" = install ] && apt-get update
-  apt-get "$1" -y "$3"
+action=$1 kind=$2 pkg=$3
+case $action in install|remove) ;; *) exit 2;; esac
+case $kind in apt|flatpak) ;; *) exit 2;; esac
+cut -d'|' -f2,3 /opt/bonbon/session/apps.tsv | grep -qxF -- "$kind|$pkg" || exit 2
+fp(){ script -qfec "flatpak $* " /dev/null; }   # Pseudo-Terminal, damit Prozente erscheinen
+if [ $kind = apt ]; then
+  if [ $action = install ]; then echo "PHASE Paketlisten laden"; apt-get update; fi
+  apt-get -o APT::Status-Fd=1 $action -y "$pkg"
   apt-get clean
-elif [ "$1" = install ]; then
+elif [ $action = install ]; then
+  echo "PHASE Flathub einrichten"
   flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-  flatpak install --system -y --noninteractive flathub "$3"
+  fp install --system -y flathub "$pkg"
 else
-  flatpak uninstall --system -y --noninteractive "$3"
-  flatpak uninstall --system -y --noninteractive --unused
+  fp uninstall --system -y "$pkg"
+  fp uninstall --system -y --unused
 fi

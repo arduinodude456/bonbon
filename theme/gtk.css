@@ -39,6 +39,9 @@ separator { background: #f0d5e3; min-width: 1px; min-height: 1px; }
 headerbar, .toolbar { background: #ffe3f0; border-bottom: 2px solid #f3c4da; padding: 6px; }
 tooltip { background: #33202c; color: white; border-radius: 10px; }
 tooltip * { color: white; }
+/* Popup-Fenster ohne runde Ecken, sonst blitzt ein Rahmen durch */
+tooltip, tooltip.background { background: #33202c; border-radius: 0; border: none; }
+menu, .menu, .context-menu, window.popup > menu { border-radius: 0; }
 .sidebar, .sidebar list { background: #ffe8f3; border: none; }
 .sidebar row { padding: 8px 12px; margin: 2px 8px; border-radius: 16px; }
 .sidebar row:hover { background: #ffd6ea; }

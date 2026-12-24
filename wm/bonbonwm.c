@@ -72,7 +72,7 @@ static void manage(Window w){
   C *k=&c[n]; memset(k,0,sizeof *k); k->win=w; int ay,ah; area(&ay,&ah); k->w=a.width>sw-2*B?sw-2*B:a.width; k->h=a.height>ah-TH-B?ah-TH-B:a.height;
   k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:ay+(ah-k->h-TH)/2+(n%5)*28; if(k->y<ay)k->y=ay; if(k->x<0)k->x=0;
   k->frame=XCreateSimpleWindow(d,root,k->x,k->y,k->w+2*B,k->h+TH+B,0,0,0x2b2b2e);
-  XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|PointerMotionMask|ExposureMask);
+  XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|PointerMotionMask|LeaveWindowMask|ExposureMask);
   XSelectInput(d,w,PropertyChangeMask); XSetWindowBorderWidth(d,w,0); XAddToSaveSet(d,w);
   if(a.map_state==IsViewable) k->ignore++;
   XReparentWindow(d,w,k->frame,B,TH); n++;
@@ -128,7 +128,9 @@ int main(void){
           if(ed&1) w-=dx; if(ed&2) w+=dx; if(ed&4) h-=dy; if(ed&8) h+=dy; if(w<240)w=240; if(h<120)h=120;
           if(ed&1) k->x=start.x+start.w-w; if(ed&4) k->y=start.y+start.h-h; k->w=w; k->h=h; }
         place(k); } break;
-    case ButtonRelease: k=find(e.xbutton.window); preview(0); if(k&&mode==1&&z){ int ox=start.x,oy=start.y,ow=start.w,oh=start.h; snap(k,z); k->ox=ox;k->oy=oy;k->ow=ow;k->oh=oh; } mode=0; z=0; break;
+    case ButtonRelease: k=find(e.xbutton.window); preview(0); if(k&&mode==1&&z){ int ox=start.x,oy=start.y,ow=start.w,oh=start.h; snap(k,z); k->ox=ox;k->oy=oy;k->ow=ow;k->oh=oh; } if(k) XDefineCursor(d,k->frame,cur[0]); mode=0; z=0; break;
+    case LeaveNotify: k=find(e.xcrossing.window); /* Zeiger verlaesst den Rand: wieder normaler Pfeil */
+      if(k&&!mode&&e.xcrossing.window==k->frame) XDefineCursor(d,k->frame,cur[0]); break;
     case ClientMessage: k=find(e.xclient.window); if(!k) break;
       if(e.xclient.message_type==A[ACTIVE]) focus(k);
       else if(e.xclient.message_type==A[CHANGE]) minimize(k);

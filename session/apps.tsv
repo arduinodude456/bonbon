@@ -1,0 +1,33 @@
+Minecraft Launcher|flatpak|io.mrarm.mcpelauncher|applications-games|Spiele|Minecraft Bedrock (Google-Play-Konto nötig)
+Prism Launcher|flatpak|org.prismlauncher.PrismLauncher|applications-games|Spiele|Minecraft Java Edition (Konto nötig)
+SuperTux|apt|supertux|supertux|Spiele|Jump-and-Run
+SuperTuxKart|apt|supertuxkart|supertuxkart|Spiele|Kart-Rennen (groß)
+Minesweeper|apt|gnome-mines|gnome-mines|Spiele|Minen finden
+Solitär|apt|aisleriot|gnome-aisleriot|Spiele|Kartenspiele
+Schach|apt|gnome-chess|gnome-chess|Spiele|Schach spielen
+Steam|flatpak|com.valvesoftware.Steam|steam|Spiele|Spieleplattform (sehr groß)
+Firefox|flatpak|org.mozilla.firefox|firefox|Internet|Webbrowser
+Chromium|flatpak|org.chromium.Chromium|chromium|Internet|Webbrowser
+Discord|flatpak|com.discordapp.Discord|discord|Internet|Chat und Sprache
+Telegram|flatpak|org.telegram.desktop|telegram|Internet|Messenger
+Thunderbird|flatpak|org.mozilla.Thunderbird|thunderbird|Internet|E-Mail
+Transmission|apt|transmission-gtk|transmission|Internet|Torrent-Programm
+LibreOffice Writer|apt|libreoffice-writer|libreoffice-writer|Büro|Texte schreiben
+LibreOffice Calc|apt|libreoffice-calc|libreoffice-calc|Büro|Tabellen
+LibreOffice Impress|apt|libreoffice-impress|libreoffice-impress|Büro|Präsentationen
+Tabellen leicht|apt|gnumeric|gnumeric|Büro|Kleine Tabellenkalkulation
+PDF-Leser|apt|evince|evince|Büro|PDFs lesen
+VLC|apt|vlc|vlc|Medien|Spielt fast jedes Video
+Spotify|flatpak|com.spotify.Client|spotify|Medien|Musik streamen
+Audacity|apt|audacity|audacity|Medien|Ton aufnehmen und schneiden
+OBS Studio|flatpak|com.obsproject.Studio|obs|Medien|Bildschirm aufnehmen
+Kdenlive|flatpak|org.kde.kdenlive|kdenlive|Medien|Videos schneiden
+GIMP|apt|gimp|gimp|Grafik|Bilder bearbeiten
+Krita|flatpak|org.kde.krita|krita|Grafik|Malen
+Inkscape|apt|inkscape|inkscape|Grafik|Vektorgrafik
+Bildbetrachter|apt|gpicview|multimedia-photo-viewer|Grafik|Fotos ansehen
+Taschenrechner|apt|galculator|accessories-calculator|Werkzeuge|Rechnen
+Archivverwaltung|apt|file-roller|file-roller|Werkzeuge|ZIP und Co. entpacken
+Editor|apt|mousepad|accessories-text-editor|Werkzeuge|Textdateien bearbeiten
+Bildschirmfoto|apt|gnome-screenshot|applets-screenshooter|Werkzeuge|Screenshots
+Geany|apt|geany|geany|Werkzeuge|Programmieren

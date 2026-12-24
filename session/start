@@ -1,5 +1,6 @@
 #!/bin/sh
 export GTK_THEME=Bonbon
+gsettings set org.gnome.desktop.wm.preferences button-layout ":" 2>/dev/null
 bonbon-invert
 /usr/bin/python3 -c "import sys; sys.path.insert(0, '/opt/bonbon/shell'); import common; common.apply_input()"
 dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
