@@ -1,0 +1,46 @@
+/* Bonbon: eigenes Aussehen fuer alle Bedienelemente */
+@define-color pink #e83e8c;
+@define-color pink_dark #b9246a;
+* { outline: none; -gtk-icon-shadow: none; text-shadow: none; box-shadow: none; }
+window, dialog, .background { background-color: #fbf4f8; color: #33202c; }
+button { background: white; color: #33202c; border: 2px solid #f3c4da; border-bottom-width: 4px; border-radius: 18px; padding: 4px 14px; }
+button:hover { background: #ffeaf4; border-color: #ff8ac1; }
+button:active, button:checked { border-bottom-width: 2px; margin-top: 2px; background: #ffd6ea; }
+button:disabled { opacity: .45; }
+button.suggested-action { background: linear-gradient(#ff77b4, @pink); color: white; border-color: @pink_dark; }
+switch { min-width: 54px; min-height: 28px; border-radius: 14px; border: 2px solid #c9b3c0; background-color: #ddd0d8; font-size: 0; color: transparent; }
+switch image { color: transparent; }
+switch:checked { border-color: @pink_dark; background-image: repeating-linear-gradient(45deg, @pink, @pink 6px, #ff77b4 6px, #ff77b4 12px); }
+switch slider { min-width: 24px; min-height: 24px; margin: 0; border-radius: 12px; border: none; background: radial-gradient(circle at 35% 30%, white, #ffe3f0 60%, #f5bcd6); }
+scale trough { min-height: 10px; border-radius: 5px; background: #eddce6; border: none; }
+scale highlight { border-radius: 5px; background: @pink; border: none; }
+scale slider { min-width: 22px; min-height: 22px; margin: -7px; border-radius: 11px; border: 3px solid @pink; background: white; }
+scale value { color: #7a5a6c; }
+progressbar trough { min-height: 14px; border-radius: 7px; background: #eddce6; border: none; }
+progressbar progress { min-height: 14px; border-radius: 7px; border: none; background-image: repeating-linear-gradient(45deg, @pink, @pink 8px, #ff8ac1 8px, #ff8ac1 16px); }
+entry { background: white; color: #33202c; border: 2px solid #f3c4da; border-radius: 18px; padding: 5px 12px; caret-color: @pink; }
+entry:focus { border-color: @pink; }
+selection, entry selection { background: @pink; color: white; }
+combobox button { border-radius: 18px; }
+menu, .menu, .context-menu, popover { background: white; border: 2px solid #f3c4da; padding: 4px; color: #33202c; }
+menuitem { padding: 6px 12px; border-radius: 10px; }
+menuitem:hover { background: @pink; color: white; }
+check, radio { min-width: 18px; min-height: 18px; border: 2px solid #f3c4da; border-radius: 6px; background: white; }
+radio { border-radius: 9px; }
+check:checked, radio:checked { background: @pink; border-color: @pink_dark; color: white; }
+scrollbar { background: transparent; border: none; }
+scrollbar slider { min-width: 8px; min-height: 8px; border-radius: 6px; border: 2px solid transparent; background: #e3a9c5; }
+scrollbar slider:hover { background: @pink; }
+list, iconview, treeview, viewport { background-color: transparent; }
+iconview { background-color: white; }
+row { padding: 4px; border-radius: 12px; }
+row:selected, iconview:selected, treeview:selected { background: @pink; color: white; }
+separator { background: #f0d5e3; min-width: 1px; min-height: 1px; }
+headerbar, .toolbar { background: #ffe3f0; border-bottom: 2px solid #f3c4da; padding: 6px; }
+tooltip { background: #33202c; color: white; border-radius: 10px; }
+tooltip * { color: white; }
+.sidebar, .sidebar list { background: #ffe8f3; border: none; }
+.sidebar row { padding: 8px 12px; margin: 2px 8px; border-radius: 16px; }
+.sidebar row:hover { background: #ffd6ea; }
+.sidebar row:selected { background: @pink; }
+.sidebar row:selected label { color: white; }

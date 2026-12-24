@@ -1,51 +1,189 @@
 #!/usr/bin/env python3
 """Bonbon Einstellungen"""
-import subprocess, shutil, os, platform
+import shutil, platform, threading, time
 from common import *
-CONF = os.path.expanduser("~/.config/bonbon"); os.makedirs(CONF, exist_ok=True)
-win = window("Einstellungen", 700, 440)
-def sh(*c):
-    try: return subprocess.run(c, capture_output=True, text=True, timeout=20).stdout.strip()
+win = window("Einstellungen", 820, 540); cfg = load()
+def sh(*c, t=20):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=t).stdout.strip()
     except Exception: return ""
-def start(*c):
-    if shutil.which(c[0]): subprocess.Popen(c)
-    else: message(win, "Ist auf diesem System nicht verfügbar.")
-stack = Gtk.Stack(); side = Gtk.StackSidebar(stack=stack); side.set_size_request(170, -1)
+def ok(*c, t=60):
+    try: return subprocess.run(c, capture_output=True, timeout=t).returncode == 0
+    except Exception: return False
+def background(work, done):
+    def f():
+        r = work(); GLib.idle_add(lambda: done(r) and False)
+    threading.Thread(target=f, daemon=True).start()
+stack = Gtk.Stack(); side = Gtk.StackSidebar(stack=stack); side.set_size_request(190, -1)
 def page(name):
-    b = Gtk.Box(orientation=1, spacing=12, margin=20); stack.add_titled(b, name, name)
-    l = Gtk.Label(xalign=0); l.set_markup("<big><b>%s</b></big>" % name); b.add(l); return b
-def text(b, t): b.add(Gtk.Label(label=t, xalign=0, wrap=True))
-p = page("Bildschirm"); text(p, "Farben umkehren (für deinen defekten Bildschirm)")
-sw = Gtk.Switch(halign=1, active=not os.path.exists(CONF + "/no-invert")); p.add(sw)
-def inv(s, _):
-    if s.get_active():
-        if os.path.exists(CONF + "/no-invert"): os.remove(CONF + "/no-invert")
-    else: open(CONF + "/no-invert", "w").close()
-    if shutil.which("bonbon-invert"): subprocess.Popen(["bonbon-invert"])
-sw.connect("notify::active", inv)
+    b = Gtk.Box(orientation=1, spacing=10, margin=20); s = Gtk.ScrolledWindow(); s.add(b); stack.add_titled(s, name, name)
+    l = Gtk.Label(xalign=0); l.set_markup("<big><b>%s</b></big>" % GLib.markup_escape_text(name)); b.add(l); return b
+def row(p, text, w):
+    r = Gtk.Box(spacing=20); r.get_style_context().add_class("card"); r.pack_start(Gtk.Label(label=text, xalign=0), True, True, 0); w.set_valign(3); r.add(w); p.add(r); return w
+def switch(p, text, value, cb):
+    s = Gtk.Switch(active=value); s.connect("notify::active", lambda s, _: cb(s.get_active())); return row(p, text, s)
+def slider(p, text, lo, hi, step, value, cb):
+    s = Gtk.Scale.new_with_range(0, lo, hi, step); s.set_value(value); s.set_size_request(240, -1); s.connect("value-changed", lambda s: cb(s.get_value())); return row(p, text, s)
+def choice(p, text, items, active, cb):
+    c = Gtk.ComboBoxText()
+    for i, t in items: c.append(str(i), t)
+    c.set_active_id(str(active)); c.connect("changed", lambda c: c.get_active_id() is not None and cb(c.get_active_id())); return row(p, text, c)
+def put(**kw): save(**kw); apply_input()
+def clear(box):
+    for c in box.get_children(): c.destroy()
+def label(t): return Gtk.Label(label=t, xalign=0, wrap=True)
+# Bildschirm
+p = page("Bildschirm")
+def invert(on):
+    os.makedirs(CONF, exist_ok=True); f = CONF + "/no-invert"
+    if on and os.path.exists(f): os.remove(f)
+    elif not on: open(f, "w").close()
+    sh("bonbon-invert")
+switch(p, "Farben umkehren", not os.path.exists(CONF + "/no-invert"), invert)
+out, modes, cur = None, [], None
+for line in sh("xrandr").splitlines():
+    if " connected" in line:
+        if out: break
+        out = line.split()[0]
+    elif out and line.startswith("   "):
+        m = line.split()[0]; modes.append((m, m.replace("x", " × ")))
+        if "*" in line: cur = m
+if out: choice(p, "Auflösung", modes, cur, lambda m: (sh("xrandr", "--output", out, "--mode", m), sh("bonbon-invert")))
+if shutil.which("brightnessctl") and os.path.isdir("/sys/class/backlight") and os.listdir("/sys/class/backlight"):
+    info = sh("brightnessctl", "-m").split(",")
+    slider(p, "Helligkeit", 5, 100, 5, int(info[3].rstrip("%")) if len(info) > 3 else 100, lambda v: sh("brightnessctl", "set", "%d%%" % v))
+# Hintergrund
+p = page("Hintergrund")
+fc = Gtk.FileChooserButton(title="Bild wählen"); ff = Gtk.FileFilter(); ff.add_pixbuf_formats(); fc.set_filter(ff); fc.set_size_request(240, -1)
+if cfg["wallpaper"]: fc.set_filename(cfg["wallpaper"])
+fc.connect("file-set", lambda f: save(wallpaper=f.get_filename())); row(p, "Eigenes Bild", fc)
+p.add(button("Bonbon-Verlauf verwenden", "edit-undo", lambda: save(wallpaper="")))
+# Leiste
+p = page("Leiste")
+choice(p, "Position", [(0, "Unten"), (1, "Oben")], int(cfg["panel_top"]), lambda v: save(panel_top=v == "1"))
+choice(p, "Größe", [(36, "Klein"), (44, "Normal"), (56, "Groß")], cfg["panel_size"], lambda v: save(panel_size=int(v)))
+switch(p, "Text „Menü“ anzeigen", cfg["menu_label"], lambda v: save(menu_label=v))
+switch(p, "Datum anzeigen", cfg["show_date"], lambda v: save(show_date=v))
+switch(p, "Sekunden anzeigen", cfg["clock_seconds"], lambda v: save(clock_seconds=v))
+p.add(label("Angeheftete Apps (weitere: Rechtsklick auf eine App im Menü)"))
+pins = Gtk.Box(orientation=1, spacing=4); p.add(pins)
+NAMES = {"files": "Dateien", "store": "AppStore", "settings": "Einstellungen", "web": "Internet", "write": "Schreiben", "media": "Videos & Musik"}
+def title(i):
+    if i in NAMES: return NAMES[i]
+    a = next((a for a in Gio.AppInfo.get_all() if a.get_id() == i), None); return a.get_display_name() if a else i
+def show_pins():
+    clear(pins); l = load()["pinned"]
+    def change(new): save(pinned=new); show_pins()
+    for n, i in enumerate(l):
+        r = Gtk.Box(spacing=4); r.pack_start(label(title(i)), True, True, 0)
+        for ic, new in (("go-up", l[:max(n-1,0)] + [i] + [x for x in l[max(n-1,0):] if x != i]), ("go-down", l[:n] + l[n+1:n+2] + [i] + l[n+2:]), ("list-remove", l[:n] + l[n+1:])):
+            r.add(button("", ic, lambda new=new: change(new), 16))
+        pins.add(r)
+    rest = [i for i in NAMES if i not in l]
+    if rest: choice(pins, "App hinzufügen", [(i, NAMES[i]) for i in rest], None, lambda i: GLib.idle_add(lambda: change(l + [i]) and False))
+    pins.show_all()
+show_pins()
+# WLAN
 p = page("WLAN")
-nets = Gtk.ComboBoxText(); pw = Gtk.Entry(placeholder_text="Passwort", visibility=False); wst = Gtk.Label(xalign=0)
+switch(p, "WLAN eingeschaltet", sh("nmcli", "radio", "wifi") == "enabled", lambda v: sh("nmcli", "radio", "wifi", "on" if v else "off"))
+nets = choice(p, "Netzwerk", [], None, lambda v: None)
+pw = row(p, "Passwort", Gtk.Entry(visibility=False)); wst = label("")
 def scan():
-    nets.remove_all(); seen = set()
-    for n in sh("nmcli","-t","-f","SSID","dev","wifi","list").splitlines():
-        n = n.replace("\\:", ":")
-        if n and n not in seen: seen.add(n); nets.append(n, n)
-    nets.set_active(0); wst.set_text("" if seen else "Kein WLAN gefunden.")
+    wst.set_text("Suche …")
+    def done(out):
+        nets.remove_all(); seen = set()
+        for line in out.splitlines():
+            active, signal, name = (line.split(":", 2) + ["", ""])[:3]; name = name.replace("\\:", ":")
+            if name and name not in seen:
+                seen.add(name); nets.append(name, "%s  (%s %%)%s" % (name, signal, "  ✓ verbunden" if active == "yes" else ""))
+        nets.set_active(0); wst.set_text("" if seen else "Kein WLAN gefunden.")
+    background(lambda: sh("nmcli", "-t", "-f", "ACTIVE,SIGNAL,SSID", "dev", "wifi", "list", "--rescan", "yes"), done)
 def connect():
     n = nets.get_active_id()
     if not n: return
-    cmd = ["nmcli","dev","wifi","connect",n] + (["password",pw.get_text()] if pw.get_text() else [])
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-    wst.set_text("Verbunden!" if r.returncode == 0 else "Verbindung fehlgeschlagen. Passwort prüfen.")
-p.add(nets); p.add(pw); p.add(button("Verbinden", "network-wireless", connect)); p.add(button("Neu suchen", "view-refresh", scan)); p.add(wst); scan()
-p = page("Ton"); text(p, "Lautstärke")
-vol = Gtk.Scale.new_with_range(0, 0, 100, 5); p.add(vol); vol.set_value(70)
-vol.connect("value-changed", lambda s: shutil.which("amixer") and sh("amixer", "-q", "sset", "Master", "%d%%" % s.get_value(), "unmute"))
+    cmd = ["nmcli", "dev", "wifi", "connect", n] + (["password", pw.get_text()] if pw.get_text() else [])
+    wst.set_text("Verbinde …"); background(lambda: ok(*cmd), lambda r: wst.set_text("Verbunden!" if r else "Verbindung fehlgeschlagen. Passwort prüfen."))
+for t, ic, cb in [("Verbinden","network-wireless",connect), ("Neu suchen","view-refresh",scan), ("Netzwerk vergessen","edit-delete",lambda: nets.get_active_id() and (sh("nmcli","connection","delete","id",nets.get_active_id()), scan()))]:
+    p.add(button(t, ic, cb))
+p.add(wst); scan()
+# Bluetooth
+p = page("Bluetooth")
+if shutil.which("bluetoothctl") and sh("bluetoothctl", "list", t=5):
+    switch(p, "Bluetooth eingeschaltet", "Powered: yes" in sh("bluetoothctl", "show", t=5), lambda v: sh("bluetoothctl", "power", "on" if v else "off"))
+    devs = choice(p, "Gerät", [], None, lambda v: None); bst = label("")
+    def bscan():
+        bst.set_text("Suche 10 Sekunden …")
+        def done(out):
+            devs.remove_all()
+            for l in out.splitlines():
+                x = l.split(" ", 2)
+                if len(x) == 3 and x[0] == "Device": devs.append(x[1], x[2])
+            devs.set_active(0); bst.set_text("")
+        background(lambda: (sh("bluetoothctl", "--timeout", "10", "scan", "on"), sh("bluetoothctl", "devices"))[1], done)
+    def bdo(cmds):
+        m = devs.get_active_id()
+        if m: bst.set_text("Bitte warten …"); background(lambda: all([ok("bluetoothctl", c, m, t=30) for c in cmds]), lambda r: bst.set_text("Fertig!" if r else "Hat nicht geklappt."))
+    for t, ic, cb in [("Suchen","view-refresh",bscan), ("Koppeln und verbinden","bluetooth",lambda: bdo(["pair","trust","connect"])), ("Entfernen","edit-delete",lambda: bdo(["remove"]))]:
+        p.add(button(t, ic, cb))
+    p.add(bst)
+else: p.add(label("Kein Bluetooth-Adapter gefunden."))
+# Ton
+p = page("Ton")
+def volume(target):
+    x = sh("wpctl", "get-volume", target).split()
+    return (round(float(x[1]) * 100), "[MUTED]" in x) if len(x) > 1 else None
+for target, name in (("@DEFAULT_AUDIO_SINK@", "Lautsprecher"), ("@DEFAULT_AUDIO_SOURCE@", "Mikrofon")):
+    v = volume(target)
+    if not v: p.add(label(name + ": nicht gefunden")); continue
+    slider(p, name, 0, 100, 5, v[0], lambda x, t=target: sh("wpctl", "set-volume", t, "%d%%" % x))
+    switch(p, name + " stumm", v[1], lambda x, t=target: sh("wpctl", "set-mute", t, "1" if x else "0"))
+sinks, inside, default = [], False, None
+for l in sh("wpctl", "status").splitlines():
+    if "Sinks:" in l: inside = True; continue
+    if inside:
+        x = l.replace("│", "").strip()
+        if not x: break
+        star = x.startswith("*"); x = x.lstrip("* "); i, _, n = x.partition(". ")
+        if i.isdigit():
+            sinks.append((i, n.split(" [")[0]))
+            if star: default = i
+if sinks: choice(p, "Ausgabegerät", sinks, default, lambda i: sh("wpctl", "set-default", i))
+# Tastatur, Maus
 p = page("Tastatur")
-for n, code in [("Deutsch", "de"), ("Englisch (US)", "us")]:
-    p.add(button(n, "input-keyboard", lambda c=code: start("setxkbmap", c)))
+choice(p, "Sprache", [("de","Deutsch"), ("us","Englisch (US)"), ("gb","Englisch (UK)"), ("fr","Französisch"), ("ch","Schweiz"), ("at","Österreich")], cfg["layout"], lambda v: put(layout=v))
+slider(p, "Verzögerung vor Wiederholung (ms)", 200, 1000, 50, cfg["repeat_delay"], lambda v: put(repeat_delay=v))
+slider(p, "Wiederholungen pro Sekunde", 10, 60, 5, cfg["repeat_rate"], lambda v: put(repeat_rate=v))
+p.add(Gtk.Entry(placeholder_text="Hier testen …"))
+p = page("Maus & Touchpad")
+slider(p, "Zeigergeschwindigkeit", -1, 1, 0.1, cfg["mouse_speed"], lambda v: put(mouse_speed=round(v, 1)))
+switch(p, "Linkshänder", cfg["lefty"], lambda v: put(lefty=v))
+switch(p, "Natürliches Scrollen", cfg["natural_scroll"], lambda v: put(natural_scroll=v))
+switch(p, "Tippen zum Klicken", cfg["tap"], lambda v: put(tap=v))
+p = page("Energie")
+choice(p, "Bildschirm ausschalten", [(0,"Nie"), (5,"Nach 5 Minuten"), (10,"Nach 10 Minuten"), (30,"Nach 30 Minuten")], cfg["blank"], lambda v: put(blank=int(v)))
+for b in sorted(os.listdir("/sys/class/power_supply")) if os.path.isdir("/sys/class/power_supply") else []:
+    if b.startswith("BAT"): p.add(label("Akku: %s %%" % sh("cat", "/sys/class/power_supply/%s/capacity" % b)))
+p = page("Datum & Uhrzeit")
+now = label(""); p.add(now)
+GLib.timeout_add_seconds(1, lambda: (time.tzset(), now.set_text(time.strftime("%d.%m.%Y  %H:%M:%S")))[1] is None)
+zones = ["Europe/Berlin","Europe/Vienna","Europe/Zurich","Europe/London","America/New_York","Asia/Tokyo","UTC"]
+choice(p, "Zeitzone", [(z, z) for z in zones], os.path.realpath("/etc/localtime").split("zoneinfo/")[-1], lambda z: sh("timedatectl", "set-timezone", z))
+switch(p, "Zeit automatisch aus dem Internet", sh("timedatectl", "show", "-p", "NTP", "--value") == "yes", lambda v: sh("timedatectl", "set-ntp", "true" if v else "false"))
+p = page("Speicher")
+st = shutil.disk_usage("/"); bar = Gtk.ProgressBar(fraction=st.used/st.total, show_text=True, text="%.1f von %.1f GB belegt" % (st.used/1e9, st.total/1e9)); p.add(bar)
+def empty():
+    if confirm(win, "Papierkorb endgültig leeren?"): message(win, "Geleert." if ok("gio", "trash", "--empty") else "Hat nicht geklappt.")
+p.add(button("Papierkorb leeren", "user-trash", empty))
+p.add(button("Apps verwalten", "softwarecenter", lambda: app("store")))
 p = page("Info")
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
-st = shutil.disk_usage("/")
-text(p, "Bonbon 0.1\nLinux %s\nSpeicher frei: %.1f von %.1f GB" % (platform.release(), st.free/1e9, st.total/1e9))
-root = Gtk.Box(); root.add(side); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); Gtk.main()
+cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
+ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
+p.add(label("Bonbon 0.2\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+ust = label("")
+def update():
+    ust.set_text("Lade Update (nur wenige KB) …")
+    background(lambda: ok("sudo", "-n", "/usr/local/bin/bonbon-update", t=300), lambda r: ust.set_text("Fertig! Wirkt nach einem Neustart." if r else "Hat nicht geklappt. Internet verbunden?"))
+p.add(button("Nach Updates suchen", "system-software-update", update)); p.add(ust)
+root = Gtk.Box(); root.add(side); root.pack_start(stack, True, True, 0); win.add(root); win.show_all()
+if len(sys.argv) > 1: stack.set_visible_child_name(sys.argv[1])
+Gtk.main()

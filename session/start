@@ -1,7 +1,7 @@
 #!/bin/sh
+export GTK_THEME=Bonbon
 bonbon-invert
-setxkbmap de
-xset s off -dpms
+/usr/bin/python3 -c "import sys; sys.path.insert(0, '/opt/bonbon/shell'); import common; common.apply_input()"
 dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
 pipewire & (sleep 1; wireplumber) & (sleep 1; pipewire-pulse) &
 picom --config /opt/bonbon/session/picom.conf &

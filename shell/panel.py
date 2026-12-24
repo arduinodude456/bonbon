@@ -1,73 +1,125 @@
 #!/usr/bin/env python3
-"""Leiste, Menü und Desktop im Cinnamon-Stil"""
-import time, subprocess
+"""Leiste, Startmenü und Desktop"""
+import time, getpass
 from common import *
 gi.require_version("Wnck", "3.0")
 from gi.repository import Wnck
 theme()
-scr = Gdk.Screen.get_default(); W, H = scr.get_width(), scr.get_height(); P = 44
-APPS = [("Dateien","system-file-manager",lambda: app("files")), ("AppStore","softwarecenter",lambda: app("store")),
-        ("Einstellungen","preferences-system",lambda: app("settings")),
-        ("Internet","web-browser",lambda: run(["epiphany-browser"])), ("Schreiben","x-office-document",lambda: run(["abiword"]))]
-if "boot=live" in open("/proc/cmdline").read():
-    APPS.insert(0, ("Bonbon installieren","drive-harddisk",lambda: app("installer")))
-APPS.append(("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"])))
+scr = Gdk.Screen.get_default()
 def run(cmd):
     try: subprocess.Popen(cmd)
     except FileNotFoundError: message(None, "Das Programm ist noch nicht installiert.")
-def win(cls, hint, x, y, w, h):
-    o = Gtk.Window(); o.set_decorated(False); o.set_type_hint(hint); o.get_style_context().add_class(cls)
-    o.set_size_request(w, h); o.move(x, y); return o
-# Desktop
-desk = win("desktop", Gdk.WindowTypeHint.DESKTOP, 0, 0, W, H)
-col = Gtk.Box(orientation=1, spacing=10, halign=1, valign=1, margin=16)
-for n, ic, cb in [a for a in APPS if a[0] in ("Bonbon installieren","Dateien","AppStore","Einstellungen")]:
-    b = button(n, ic, cb, 48, True); b.set_size_request(104, -1); col.add(b)
-desk.add(col); desk.show_all()
-# Startmenü
-menu = win("menu", Gdk.WindowTypeHint.POPUP_MENU, 6, H-P-440, 320, 434)
-menu.set_keep_above(True)
-box = Gtk.Box(orientation=1, spacing=3, margin=8)
-search = Gtk.SearchEntry(placeholder_text="Suchen …"); box.add(search)
-lst = Gtk.Box(orientation=1); sc = Gtk.ScrolledWindow(vexpand=True); sc.add(lst); box.add(sc)
-def fill(*_):
-    for c in lst.get_children(): c.destroy()
-    q = search.get_text().lower()
-    items = list(APPS)
+LIVE = "boot=live" in open("/proc/cmdline").read()
+OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"), "store": ("AppStore","softwarecenter",lambda: app("store"),"System"),
+    "settings": ("Einstellungen","preferences-system",lambda: app("settings"),"System"),
+    "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
+    "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
+if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")
+SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
+CATS = [("Favoriten","starred"),("Alle","view-app-grid"),("Internet","applications-internet"),("Büro","applications-office"),("Multimedia","applications-multimedia"),
+    ("Spiele","applications-games"),("Grafik","applications-graphics"),("Zubehör","applications-accessories"),("System","applications-system")]
+MAP = {"Network":"Internet","Office":"Büro","AudioVideo":"Multimedia","Game":"Spiele","Graphics":"Grafik","Utility":"Zubehör","System":"System","Settings":"System"}
+def apps():
+    """id -> (Name, Icon, Start, Kategorie)"""
+    out = dict(OWN)
     for a in Gio.AppInfo.get_all():
-        if a.should_show() and a.get_display_name() not in [i[0] for i in items]:
-            items.append((a.get_display_name(), a.get_icon(), lambda a=a: a.launch([], None)))
-    for n, ic, cb in items:
-        if q not in n.lower(): continue
-        if not isinstance(ic, str):
-            ic = Gtk.Image.new_from_gicon(ic, 5) if ic else icon("application-x-executable"); ic.set_pixel_size(28)
-        lst.add(button(n, ic, lambda cb=cb: (menu.hide(), cb()), 28))
-    lst.show_all()
-search.connect("search-changed", fill)
+        i = a.get_id() or ""
+        if not a.should_show() or any(x in i.lower() for x in SKIP): continue
+        cats = (a.get_categories() or "").split(";") if hasattr(a, "get_categories") else []
+        cat = next((MAP[c] for c in cats if c in MAP), "Zubehör")
+        out[i] = (a.get_display_name(), a.get_icon(), lambda a=a: a.launch([], None), cat)
+    return out
+def img(ic, size):
+    if isinstance(ic, str): return icon(ic, size)
+    i = Gtk.Image.new_from_gicon(ic, 5) if ic else icon("application-x-executable"); i.set_pixel_size(size); return i
+def context(event, entries, parent=None):
+    m = Gtk.Menu()
+    for text, cb in entries:
+        it = Gtk.MenuItem(label=text); it.connect("activate", lambda _, cb=cb: cb()); m.append(it)
+    if parent is not None:
+        parent.holding = True
+        def done(*_): parent.holding = False
+        m.connect("deactivate", done)
+    m.show_all(); m.popup_at_pointer(event); context.keep = m
+def toggle_list(key, i):
+    l = list(load()[key]); l.remove(i) if i in l else l.append(i); save(**{key: l}); GLib.idle_add(rebuild)
+def move(i, d):
+    l = list(load()["pinned"]); a = l.index(i); b = max(0, min(len(l)-1, a+d)); l[a], l[b] = l[b], l[a]; save(pinned=l); GLib.idle_add(rebuild)
+def right(widget, entries, parent=None):
+    def press(_, e):
+        if e.button == 3: context(e, entries(), parent); return True
+    widget.connect("button-press-event", press)
+def entries_for(i):
+    c = load()
+    return [(("Von der Leiste lösen" if i in c["pinned"] else "An die Leiste heften"), lambda: toggle_list("pinned", i)),
+            (("Vom Desktop entfernen" if i in c["desktop"] else "Auf den Desktop legen"), lambda: toggle_list("desktop", i)),
+            (("Aus Favoriten entfernen" if i in c["favorites"] else "Zu den Favoriten"), lambda: toggle_list("favorites", i))]
+def win(cls, hint):
+    o = Gtk.Window(); o.set_decorated(False); o.set_type_hint(hint); o.get_style_context().add_class(cls); return o
+desk = win("desktop", Gdk.WindowTypeHint.DESKTOP); bar = win("panel", Gdk.WindowTypeHint.DOCK); menu = win("menu", Gdk.WindowTypeHint.POPUP_MENU)
+menu.set_keep_above(True); menu.holding = False
+# ---- Startmenü ----
+state = {"cat": "Favoriten"}
+outer = Gtk.Box(orientation=1, spacing=8, margin=10)
+head = Gtk.Box(spacing=12)
+who = Gtk.Box(spacing=8); who.add(icon("avatar-default", 32)); who.add(Gtk.Label(label=getpass.getuser().capitalize())); head.add(who)
+search = Gtk.SearchEntry(placeholder_text="Apps suchen …"); head.pack_start(search, True, True, 0); outer.add(head)
+mid = Gtk.Box(spacing=8); catbox = Gtk.Box(orientation=1, spacing=2); catbox.set_size_request(160, -1); mid.add(catbox)
+mid.add(Gtk.Separator(orientation=1))
+lst = Gtk.Box(orientation=1, spacing=2); sc = Gtk.ScrolledWindow(hexpand=True, vexpand=True); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.add(lst); mid.pack_start(sc, True, True, 0)
+outer.pack_start(mid, True, True, 0)
 def power(cmd, text):
     menu.hide()
     if confirm(None, text): run(cmd)
-foot = Gtk.Box(homogeneous=True)
-foot.add(button("Neustart", "system-reboot", lambda: power(["systemctl","reboot"], "Jetzt neu starten?")))
-foot.add(button("Ausschalten", "system-shutdown", lambda: power(["systemctl","poweroff"], "Jetzt ausschalten?")))
-box.add(foot); menu.add(box)
+foot = Gtk.Box(homogeneous=True, spacing=4)
+for t, ic, cmd, q in [("Abmelden","system-log-out",["pkill","bonbonwm"],"Abmelden?"), ("Standby","system-suspend",["systemctl","suspend"],"In den Standby gehen?"),
+        ("Neustart","system-reboot",["systemctl","reboot"],"Jetzt neu starten?"), ("Aus","system-shutdown",["systemctl","poweroff"],"Jetzt ausschalten?")]:
+    foot.add(button(t, ic, lambda c=cmd, q=q: power(c, q), 22))
+outer.add(foot); menu.add(outer)
+def fill(*_):
+    for c in lst.get_children(): c.destroy()
+    q = search.get_text().lower(); all_ = apps(); fav = load()["favorites"]
+    ids = sorted(all_, key=lambda i: all_[i][0].lower())
+    if not q and state["cat"] == "Favoriten": ids = [i for i in fav if i in all_]
+    for i in ids:
+        n, ic, cb, cat = all_[i]
+        if q:
+            if q not in n.lower(): continue
+        elif state["cat"] not in ("Alle", "Favoriten", cat): continue
+        b = button(n, img(ic, 30), lambda cb=cb: (menu.hide(), cb())); right(b, lambda i=i: entries_for(i), menu); lst.add(b)
+    lst.show_all()
+catbuttons = {}
+def pick(c):
+    state["cat"] = c
+    if search.get_text(): search.set_text("")
+    for n, b in catbuttons.items():
+        (b.get_style_context().add_class if n == c else b.get_style_context().remove_class)("sel")
+    fill()
+for c, ic in CATS:
+    b = button(c, ic, lambda c=c: pick(c), 20); b.connect("enter-notify-event", lambda _, e, c=c: pick(c)); catbuttons[c] = b; catbox.add(b)
+search.connect("search-changed", fill)
+def first(*_):
+    if lst.get_children(): lst.get_children()[0].clicked()
+search.connect("activate", first)
+def place_menu():
+    c = load(); H = scr.get_height(); P = c["panel_size"]
+    h = min(520, H - P - 12); menu.set_size_request(520, h); menu.resize(520, h); menu.move(6, P+4 if c["panel_top"] else H-P-h-4)
 def toggle():
-    if menu.get_visible(): menu.hide()
-    else: search.set_text(""); fill(); menu.show_all(); menu.present(); search.grab_focus()
+    if menu.get_visible(): menu.hide(); return
+    place_menu(); search.set_text(""); menu.show_all(); pick("Favoriten"); menu.present(); search.grab_focus()
 menu.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (menu.hide() or True))
-# Leiste
-bar = win("panel", Gdk.WindowTypeHint.DOCK, 0, H-P, W, P)
-row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
-lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 30, 30))
-row.add(button("Menü", lg, toggle))
-for n, ic, cb in [a for a in APPS if a[0] in ("Dateien","AppStore","Einstellungen","Internet")]:
-    b = button("", ic, cb, 28); b.set_tooltip_text(n); row.add(b)
-row.add(Gtk.Separator(orientation=1, margin=8))
-tasks = Gtk.Box(spacing=3); row.pack_start(tasks, True, True, 0)
-clock = Gtk.Label(); row.pack_end(clock, False, False, 0)
-def tick(): clock.set_text(time.strftime("%H:%M  ·  %d.%m.")); return True
-tick(); GLib.timeout_add_seconds(5, tick)
-ws = Wnck.Screen.get_default()
+def lost(*_):
+    def later():
+        if not menu.holding and not menu.is_active(): menu.hide()
+    GLib.timeout_add(200, later)
+menu.connect("focus-out-event", lost)
+# ---- Leiste und Desktop ----
+ws = Wnck.Screen.get_default(); tasks = None; clock = None
+def tick():
+    if clock:
+        c = load(); f = "%H:%M:%S" if c["clock_seconds"] else "%H:%M"
+        clock.set_text(time.strftime(f + ("  ·  %d.%m." if c["show_date"] else "")))
+    return True
 def refresh(*_):
     for c in tasks.get_children(): c.destroy()
     for w in ws.get_windows():
@@ -76,12 +128,52 @@ def refresh(*_):
             t = Gtk.get_current_event_time()
             if w == ws.get_active_window() and not w.is_minimized(): w.minimize()
             else: w.activate(t)
-        im = Gtk.Image.new_from_pixbuf(w.get_mini_icon())
         name = w.get_name()
-        b = button(name if len(name) < 24 else name[:22] + "…", im, click)
+        b = button(name if len(name) < 20 else name[:18] + "…", Gtk.Image.new_from_pixbuf(w.get_mini_icon()), click)
         if w == ws.get_active_window(): b.get_style_context().add_class("active")
+        right(b, lambda w=w: [("Maximieren", w.maximize), ("Minimieren", w.minimize), ("Schließen", lambda: w.close(Gtk.get_current_event_time()))])
         tasks.add(b)
     tasks.show_all()
-ws.connect("window-opened", refresh); ws.connect("window-closed", refresh); ws.connect("active-window-changed", refresh)
-bar.add(row); bar.show_all()
+def rebuild():
+    global tasks, clock
+    c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
+    for o in (bar, desk):
+        for ch in o.get_children(): ch.destroy()
+    desk.set_size_request(W, H); desk.resize(W, H); desk.move(0, 0)
+    css = "window.desktop { background: url('%s') center / cover; }" % c["wallpaper"].replace("\\", "").replace("'", "\\'") if c["wallpaper"] and os.path.isfile(c["wallpaper"]) else ""
+    wall.load_from_data(css.encode())
+    col = Gtk.FlowBox(orientation=1, selection_mode=0, halign=1, valign=1, margin=16, max_children_per_line=max(1, (H-P-40)//100), min_children_per_line=max(1, min(len(c["desktop"])+1, (H-P-40)//100)))
+    for i in (["installer"] if LIVE else []) + c["desktop"]:
+        if i not in all_: continue
+        n, ic, cb, _ = all_[i]; b = button(n, img(ic, 48), cb, vertical=True); b.set_size_request(104, -1); right(b, lambda i=i: entries_for(i)); col.add(b)
+    holder = Gtk.Box(); holder.pack_start(col, False, False, 0); desk.add(holder); desk.show_all()
+    bar.set_size_request(W, P); bar.resize(W, P); bar.move(0, 0 if c["panel_top"] else H-P)
+    row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
+    lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, ic_size+2, ic_size+2))
+    start = button("Menü" if c["menu_label"] else "", lg, toggle); row.add(start)
+    for i in c["pinned"]:
+        if i not in all_: continue
+        n, ic, cb, _ = all_[i]; b = button("", img(ic, ic_size), cb); b.set_tooltip_text(n)
+        right(b, lambda i=i: [("Nach links", lambda: move(i, -1)), ("Nach rechts", lambda: move(i, 1))] + entries_for(i)); row.add(b)
+    row.add(Gtk.Separator(orientation=1, margin=8))
+    tasks = Gtk.Box(spacing=3); row.pack_start(tasks, True, True, 0)
+    clock = Gtk.Label(); row.pack_end(clock, False, False, 0)
+    ev = Gtk.EventBox(); ev.add(row)
+    right(ev, lambda: [("Leiste bearbeiten …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
+        ("Leiste nach %s" % ("unten" if load()["panel_top"] else "oben"), lambda: (save(panel_top=not load()["panel_top"]), GLib.idle_add(rebuild)))])
+    bar.add(ev); bar.show_all(); tick(); refresh(); menu.hide()
+    return False
+wall = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(scr, wall, 700)
+rebuild()
+for sig in ("window-opened", "window-closed", "active-window-changed"): ws.connect(sig, refresh)
+os.makedirs(CONF, exist_ok=True)
+mon = Gio.File.new_for_path(CONF).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+pending = []
+def changed(_, f, other, ev):
+    if any(x and x.get_basename() == "settings.json" for x in (f, other)) and not pending:
+        def go(): pending.clear(); rebuild(); return False
+        pending.append(GLib.timeout_add(250, go))
+mon.connect("changed", changed)
+scr.connect("size-changed", lambda *_: rebuild())
+GLib.timeout_add_seconds(1, tick)
 Gtk.main()

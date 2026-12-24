@@ -24,4 +24,5 @@ jobs:
         run: |
           cd /mnt/bonbon
           sha256sum bonbon.iso | sudo tee bonbon.iso.sha256
-          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.1 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."
+          sudo tar -czf bonbon-update.tar.gz -C "$GITHUB_WORKSPACE" shell session assets theme wm/bonbonwm
+          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 bonbon-update.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.2 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."

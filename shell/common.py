@@ -4,26 +4,24 @@ from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGO = os.path.join(BASE, "assets", "bonbon.svg")
 CSS = b"""
-window, dialog { background:#f5f5f7; color:#222; font-family:Ubuntu; font-size:11pt; }
-headerbar, .toolbar { background:#e9e9ed; border-bottom:1px solid #d4d4da; padding:6px; }
-button { border-radius:7px; padding:5px 10px; }
-.suggested-action { background:#e83e8c; color:white; border-color:#c92f75; text-shadow:none; }
-.sidebar { background:#ececf0; } .sidebar row { padding:7px 10px; }
-row:selected, iconview:selected { background:#e83e8c; color:white; }
-.card { background:white; border:1px solid #dcdce2; border-radius:10px; padding:10px; }
+window, dialog { font-family:Ubuntu; font-size:11pt; }
+.card { background:white; border:2px solid #f3c4da; border-radius:18px; padding:10px 14px; }
 window.panel { background:#2b2b2e; color:#eee; }
-.panel button { background:transparent; border:none; box-shadow:none; color:#eee; text-shadow:none; }
+.panel button, .menu button, .desktop button { background:transparent; border:none; color:#eee; margin:0; border-radius:10px; }
 .panel button:hover { background:#45454a; }
-.panel button.active { background:#45454a; border-bottom:2px solid #e83e8c; }
+.panel button.active { background:#45454a; border-bottom:3px solid #e83e8c; }
 window.menu { background:#2b2b2e; color:#eee; border:1px solid #555; }
-.menu button { background:transparent; border:none; box-shadow:none; color:#eee; text-shadow:none; }
 .menu button:hover { background:#e83e8c; }
+.menu button.sel { background:#4a4a50; border-left:3px solid #e83e8c; }
+.menu entry { background:#3c3c41; color:white; border-color:#555; }
 window.desktop { background:linear-gradient(135deg,#3a1c4a,#8a2d6b 55%,#f06c9b); }
-.desktop button { background:transparent; border:none; box-shadow:none; color:white; text-shadow:0 1px 3px black; }
+.desktop button { color:white; text-shadow:0 1px 3px black; }
 .desktop button:hover { background:alpha(white,0.18); }
 """
 def theme():
-    s = Gtk.Settings.get_default()
+    s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Bonbon")
+    t = Gtk.CssProvider(); t.load_from_path(os.path.join(BASE, "theme", "gtk.css"))
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), t, 500)
     s.set_property("gtk-icon-theme-name", "Papirus"); s.set_property("gtk-font-name", "Ubuntu 11")
     p = Gtk.CssProvider(); p.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 600)
@@ -44,3 +42,31 @@ def confirm(parent, text):
     r = d.run(); d.destroy(); return r == Gtk.ResponseType.OK
 def message(parent, text):
     d = Gtk.MessageDialog(transient_for=parent, buttons=Gtk.ButtonsType.OK, text=text); d.run(); d.destroy()
+
+# ---- Einstellungen auf der Festplatte ----
+import json
+CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settings.json")
+DEFAULTS = {"panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
+    "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
+    "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False}
+def load():
+    try:
+        with open(FILE) as f: return {**DEFAULTS, **json.load(f)}
+    except (OSError, ValueError): return dict(DEFAULTS)
+def save(**kw):
+    c = load(); c.update(kw); os.makedirs(CONF, exist_ok=True)
+    with open(FILE + ".tmp", "w") as f: json.dump(c, f)
+    os.replace(FILE + ".tmp", FILE)
+def apply_input(c=None):
+    """Tastatur, Maus, Touchpad und Bildschirmschoner anwenden"""
+    c = c or load()
+    def run(*a):
+        try: return subprocess.run(a, capture_output=True, text=True).stdout
+        except OSError: return ""
+    run("setxkbmap", c["layout"]); run("xset", "r", "rate", str(int(c["repeat_delay"])), str(int(c["repeat_rate"])))
+    if c["blank"]: run("xset", "+dpms"); run("xset", "s", str(c["blank"]*60)); run("xset", "dpms", "0", "0", str(c["blank"]*60))
+    else: run("xset", "s", "off", "-dpms")
+    run("xmodmap", "-e", "pointer = %s" % ("3 2 1" if c["lefty"] else "1 2 3"))
+    for dev in run("xinput", "list", "--id-only").split():
+        for prop, val in (("libinput Accel Speed", c["mouse_speed"]), ("libinput Natural Scrolling Enabled", int(c["natural_scroll"])), ("libinput Tapping Enabled", int(c["tap"]))):
+            run("xinput", "set-prop", dev, prop, str(val))

@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+# Holt die neueste Bonbon-Oberflaeche (klein) aus dem GitHub-Release
+import io, os, shutil, subprocess, sys, tarfile, tempfile, urllib.request
+URL = "https://github.com/arduinodude456/bonbon/releases/latest/download/bonbon-update.tar.gz"
+data = urllib.request.urlopen(URL, timeout=60).read()
+with tempfile.TemporaryDirectory() as t:
+    tarfile.open(fileobj=io.BytesIO(data)).extractall(t, filter="data")
+    if not os.path.isfile(t + "/wm/bonbonwm"): sys.exit("Update unvollstaendig")
+    subprocess.run(["sh", t + "/session/apply.sh", t], check=True)

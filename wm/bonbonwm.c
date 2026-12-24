@@ -8,11 +8,16 @@
 #include <stdlib.h>
 #include <string.h>
 #define TH 32
-#define PANEL 44
+#define B 4
 #define MAXC 128
-typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, max, min, ignore; } C;
+typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore; } C;
 static Display *d; static Window root, check; static int sw, sh, n; static C c[MAXC]; static Window active;
-static XftFont *font; static Atom A[16];
+static XftFont *font; static Window dock, ghost; static Cursor cur[16];
+/* Arbeitsbereich: Bildschirm ohne Leiste (oben oder unten) */
+static void area(int *ay,int *ah){ XWindowAttributes a; *ay=0; *ah=sh; if(dock&&XGetWindowAttributes(d,dock,&a)&&a.map_state==IsViewable){ if(a.y<sh/2){ *ay=a.y+a.height; *ah=sh-*ay; } else *ah=a.y; } }
+/* snap: 1 voll, 2 links, 3 rechts, 4-7 Ecken (ol, or, ul, ur) */
+static void geom(int m,int *x,int *y,int *w,int *h){ int ay,ah; area(&ay,&ah); *x=0; *y=ay; *w=sw; *h=ah;
+  if(m==2||m==4||m==6) *w=sw/2; if(m==3||m==5||m==7){ *x=sw/2; *w=sw-sw/2; } if(m==4||m==5) *h=ah/2; if(m==6||m==7){ *y=ay+ah/2; *h=ah-ah/2; } } static Atom A[16];
 enum {SUP,CHECK,NAME,UTF8,CLIENTS,ACTIVE,TYPE,DOCK,DESK,HIDDEN,STATE,WMSTATE,CHANGE,PROTO,DEL,CLOSE};
 static const char *an[16]={"_NET_SUPPORTED","_NET_SUPPORTING_WM_CHECK","_NET_WM_NAME","UTF8_STRING","_NET_CLIENT_LIST","_NET_ACTIVE_WINDOW","_NET_WM_WINDOW_TYPE","_NET_WM_WINDOW_TYPE_DOCK","_NET_WM_WINDOW_TYPE_DESKTOP","_NET_WM_STATE_HIDDEN","_NET_WM_STATE","WM_STATE","WM_CHANGE_STATE","WM_PROTOCOLS","WM_DELETE_WINDOW","_NET_CLOSE_WINDOW"};
 static int err(Display *a, XErrorEvent *e){ (void)a;(void)e; return 0; }
@@ -21,27 +26,27 @@ static void list(void){ Window l[MAXC]; for(int i=0;i<n;i++) l[i]=c[i].win; XCha
 static void state(C *k){ long s[2]={k->min?IconicState:NormalState,0}; XChangeProperty(d,k->win,A[WMSTATE],A[WMSTATE],32,PropModeReplace,(unsigned char*)s,2);
   XChangeProperty(d,k->win,A[STATE],XA_ATOM,32,PropModeReplace,(unsigned char*)&A[HIDDEN],k->min?1:0); }
 static void draw(C *k){
-  int on=k->win==active; GC g=XCreateGC(d,k->frame,0,0);
-  XSetForeground(d,g,on?0x2b2b2e:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,k->w,TH);
-  XSetForeground(d,g,on?0xe83e8c:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,k->w,2);
+  int on=k->win==active, fw=k->w+2*B; GC g=XCreateGC(d,k->frame,0,0);
+  XSetForeground(d,g,on?0x2b2b2e:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,k->h+TH+B);
+  XSetForeground(d,g,on?0xe83e8c:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,2);
   XftDraw *x=XftDrawCreate(d,k->frame,DefaultVisual(d,0),DefaultColormap(d,0));
   XftColor col; XRenderColor rc={0xf000,0xf000,0xf000,0xffff}; if(!on) rc.red=rc.green=rc.blue=0xa000;
   XftColorAllocValue(d,DefaultVisual(d,0),DefaultColormap(d,0),&rc,&col);
   char *nm=0; unsigned char *p=0; Atom t; int f; unsigned long num,left;
   if(XGetWindowProperty(d,k->win,A[NAME],0,256,False,A[UTF8],&t,&f,&num,&left,&p)==Success&&p&&num) nm=(char*)p; else XFetchName(d,k->win,&nm);
-  if(nm){ XRectangle r={0,0,k->w>112?k->w-112:1,TH}; XftDrawSetClipRectangles(x,0,0,&r,1);
+  if(nm){ XRectangle r={0,0,fw>112?fw-112:1,TH}; XftDrawSetClipRectangles(x,0,0,&r,1);
     XftDrawStringUtf8(x,&col,font,12,21,(FcChar8*)nm,strlen(nm)); XftDrawSetClip(x,0); }
   if(p) XFree(p); if(nm&&(char*)p!=nm) XFree(nm);
   XSetLineAttributes(d,g,2,LineSolid,CapRound,JoinRound); XSetForeground(d,g,on?0xf0f0f0:0xa0a0a0);
-  int cx=k->w-18, cy=TH/2+1;
+  int cx=fw-18, cy=TH/2+1;
   XSetForeground(d,g,0xe0475b); XFillArc(d,k->frame,g,cx-10,cy-10,20,20,0,360*64);
   XSetForeground(d,g,0xffffff); XDrawLine(d,k->frame,g,cx-4,cy-4,cx+4,cy+4); XDrawLine(d,k->frame,g,cx+4,cy-4,cx-4,cy+4);
   XSetForeground(d,g,on?0xf0f0f0:0xa0a0a0);
   XDrawRectangle(d,k->frame,g,cx-33,cy-5,10,10); XDrawLine(d,k->frame,g,cx-61,cy+4,cx-51,cy+4);
   XftColorFree(d,DefaultVisual(d,0),DefaultColormap(d,0),&col); XftDrawDestroy(x); XFreeGC(d,g);
 }
-static void place(C *k){ XMoveResizeWindow(d,k->frame,k->x,k->y,k->w,k->h+TH); XMoveResizeWindow(d,k->win,0,TH,k->w,k->h);
-  XEvent e={0}; e.xconfigure.type=ConfigureNotify; e.xconfigure.event=e.xconfigure.window=k->win; e.xconfigure.x=k->x; e.xconfigure.y=k->y+TH; e.xconfigure.width=k->w; e.xconfigure.height=k->h;
+static void place(C *k){ XMoveResizeWindow(d,k->frame,k->x,k->y,k->w+2*B,k->h+TH+B); XMoveResizeWindow(d,k->win,B,TH,k->w,k->h);
+  XEvent e={0}; e.xconfigure.type=ConfigureNotify; e.xconfigure.event=e.xconfigure.window=k->win; e.xconfigure.x=k->x+B; e.xconfigure.y=k->y+TH; e.xconfigure.width=k->w; e.xconfigure.height=k->h;
   XSendEvent(d,k->win,False,StructureNotifyMask,&e); draw(k); }
 static void focus(C *k){ Window old=active; active=k?k->win:None;
   if(k){ k->min=0; state(k); XMapWindow(d,k->frame); XRaiseWindow(d,k->frame); XSetInputFocus(d,k->win,RevertToPointerRoot,CurrentTime); draw(k); }
@@ -49,21 +54,28 @@ static void focus(C *k){ Window old=active; active=k?k->win:None;
   XChangeProperty(d,root,A[ACTIVE],XA_WINDOW,32,PropModeReplace,(unsigned char*)&active,1); }
 static void focustop(void){ Window r,p,*l; unsigned int num; C *best=0; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(int i=(int)num-1;i>=0&&!best;i--){ C *k=find(l[i]); if(k&&!k->min&&k->frame==l[i]) best=k; } if(l) XFree(l); } focus(best); }
 static void minimize(C *k){ k->min=1; state(k); XUnmapWindow(d,k->frame); if(active==k->win) focustop(); }
-static void maximize(C *k){ if(!k->max){ k->ox=k->x;k->oy=k->y;k->ow=k->w;k->oh=k->h; k->x=0;k->y=0;k->w=sw;k->h=sh-PANEL-TH; } else { k->x=k->ox;k->y=k->oy;k->w=k->ow;k->h=k->oh; } k->max=!k->max; place(k); }
+static void snap(C *k,int m){ if(m){ if(!k->snap){ k->ox=k->x;k->oy=k->y;k->ow=k->w;k->oh=k->h; } int x,y,w,h; geom(m,&x,&y,&w,&h); k->x=x;k->y=y;k->w=w-2*B;k->h=h-TH-B; }
+  else if(k->snap){ k->x=k->ox;k->y=k->oy;k->w=k->ow;k->h=k->oh; } k->snap=m; place(k); }
+static void maximize(C *k){ snap(k,k->snap==1?0:1); }
+static int zone(int x,int y){ int ay,ah; area(&ay,&ah); int l=x<=2,r=x>=sw-3,t=y<=ay+2,bt=y>=ay+ah-3;
+  if(l) return y<ay+60?4:y>ay+ah-60?6:2; if(r) return y<ay+60?5:y>ay+ah-60?7:3; if(t) return x<60?4:x>sw-60?5:1; (void)bt; return 0; }
+static void preview(int m){ if(!m){ XUnmapWindow(d,ghost); return; } int x,y,w,h; geom(m,&x,&y,&w,&h); XMoveResizeWindow(d,ghost,x+6,y+6,w-12,h-12); XMapRaised(d,ghost); }
+static int edges(C *k,int x,int y){ int fw=k->w+2*B, fh=k->h+TH+B, m=0; if(k->snap==1) return 0;
+  if(x<B) m|=1; if(x>=fw-B) m|=2; if(y<3) m|=4; if(y>=fh-B) m|=8; if((m&3)&&y>fh-16) m|=8; if((m&8)&&x<16) m|=1; if((m&8)&&x>fw-16) m|=2; return m; }
 static void closew(C *k){ Atom *p; int num,ok=0; if(XGetWMProtocols(d,k->win,&p,&num)){ while(num--) if(p[num]==A[DEL]) ok=1; XFree(p); }
   if(!ok){ XKillClient(d,k->win); return; }
   XEvent e={0}; e.xclient.type=ClientMessage; e.xclient.window=k->win; e.xclient.message_type=A[PROTO]; e.xclient.format=32; e.xclient.data.l[0]=A[DEL]; XSendEvent(d,k->win,False,0,&e); }
 static int special(Window w){ unsigned char *p=0; Atom t; int f,r=0; unsigned long num,left; if(XGetWindowProperty(d,w,A[TYPE],0,8,False,XA_ATOM,&t,&f,&num,&left,&p)==Success&&p){ if(num){ Atom a=((Atom*)p)[0]; r=a==A[DOCK]?1:a==A[DESK]?2:a==XInternAtom(d,"_NET_WM_WINDOW_TYPE_POPUP_MENU",False)?3:0; } XFree(p);} return r; }
 static void manage(Window w){
   XWindowAttributes a; if(find(w)||n==MAXC||!XGetWindowAttributes(d,w,&a)||a.override_redirect) return;
-  int s=special(w); if(s){ XMapWindow(d,w); if(s==2) XLowerWindow(d,w); if(s==3){ XRaiseWindow(d,w); XSetInputFocus(d,w,RevertToPointerRoot,CurrentTime); } return; }
-  C *k=&c[n]; memset(k,0,sizeof *k); k->win=w; k->w=a.width>sw?sw:a.width; k->h=a.height>sh-PANEL-TH?sh-PANEL-TH:a.height;
-  k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:(sh-PANEL-k->h-TH)/2+(n%5)*28; if(k->y<0)k->y=0; if(k->x<0)k->x=0;
-  k->frame=XCreateSimpleWindow(d,root,k->x,k->y,k->w,k->h+TH,0,0,0x2b2b2e);
-  XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|Button1MotionMask|ExposureMask);
+  int s=special(w); if(s){ if(s==1) dock=w; XMapWindow(d,w); if(s==2) XLowerWindow(d,w); if(s==3){ XRaiseWindow(d,w); XSetInputFocus(d,w,RevertToPointerRoot,CurrentTime); } return; }
+  C *k=&c[n]; memset(k,0,sizeof *k); k->win=w; int ay,ah; area(&ay,&ah); k->w=a.width>sw-2*B?sw-2*B:a.width; k->h=a.height>ah-TH-B?ah-TH-B:a.height;
+  k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:ay+(ah-k->h-TH)/2+(n%5)*28; if(k->y<ay)k->y=ay; if(k->x<0)k->x=0;
+  k->frame=XCreateSimpleWindow(d,root,k->x,k->y,k->w+2*B,k->h+TH+B,0,0,0x2b2b2e);
+  XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|PointerMotionMask|ExposureMask);
   XSelectInput(d,w,PropertyChangeMask); XSetWindowBorderWidth(d,w,0); XAddToSaveSet(d,w);
   if(a.map_state==IsViewable) k->ignore++;
-  XReparentWindow(d,w,k->frame,0,TH); n++;
+  XReparentWindow(d,w,k->frame,B,TH); n++;
   XGrabButton(d,AnyButton,AnyModifier,w,False,ButtonPressMask,GrabModeSync,GrabModeAsync,None,None);
   XMapWindow(d,w); place(k); list(); focus(k);
 }
@@ -76,17 +88,22 @@ int main(void){
   XSelectInput(d,root,SubstructureRedirectMask|SubstructureNotifyMask);
   XDefineCursor(d,root,XCreateFontCursor(d,XC_left_ptr));
   check=XCreateSimpleWindow(d,root,-1,-1,1,1,0,0,0);
+  XSetWindowAttributes ga; ga.override_redirect=True; ga.background_pixel=0xe83e8c;
+  ghost=XCreateWindow(d,root,0,0,10,10,0,CopyFromParent,InputOutput,CopyFromParent,CWOverrideRedirect|CWBackPixel,&ga);
+  { unsigned long op=0x55000000; XChangeProperty(d,ghost,XInternAtom(d,"_NET_WM_WINDOW_OPACITY",False),XA_CARDINAL,32,PropModeReplace,(unsigned char*)&op,1); }
+  int shp[16]={0}; shp[1]=XC_left_side; shp[2]=XC_right_side; shp[4]=XC_top_side; shp[8]=XC_bottom_side; shp[5]=XC_top_left_corner; shp[6]=XC_top_right_corner; shp[9]=XC_bottom_left_corner; shp[10]=XC_bottom_right_corner;
+  for(int i=0;i<16;i++) cur[i]=XCreateFontCursor(d,shp[i]?shp[i]:XC_left_ptr);
   XChangeProperty(d,root,A[CHECK],XA_WINDOW,32,PropModeReplace,(unsigned char*)&check,1);
   XChangeProperty(d,check,A[CHECK],XA_WINDOW,32,PropModeReplace,(unsigned char*)&check,1);
   XChangeProperty(d,check,A[NAME],A[UTF8],8,PropModeReplace,(unsigned char*)"bonbonwm",8);
   XChangeProperty(d,root,A[SUP],XA_ATOM,32,PropModeReplace,(unsigned char*)A,16); list();
   Window r,p,*l; unsigned int num; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(unsigned i=0;i<num;i++){ XWindowAttributes a; if(XGetWindowAttributes(d,l[i],&a)&&a.map_state==IsViewable) manage(l[i]); } if(l) XFree(l); }
-  int mode=0,px=0,py=0; C start; XEvent e;
+  int mode=0,px=0,py=0,z=0,ed=0; C start; XEvent e;
   for(;;){ XNextEvent(d,&e); C *k;
     switch(e.type){
     case MapRequest: k=find(e.xmaprequest.window); if(k) focus(k); else manage(e.xmaprequest.window); break;
     case ConfigureRequest: { XConfigureRequestEvent *q=&e.xconfigurerequest; k=find(q->window);
-      if(k){ if(!k->max){ if(q->value_mask&CWWidth)k->w=q->width; if(q->value_mask&CWHeight)k->h=q->height; } place(k); }
+      if(k){ if(!k->snap){ if(q->value_mask&CWWidth)k->w=q->width; if(q->value_mask&CWHeight)k->h=q->height; } place(k); }
       else { XWindowChanges w={q->x,q->y,q->width,q->height,q->border_width,q->above,q->detail}; XConfigureWindow(d,q->window,q->value_mask,&w); } } break;
     case UnmapNotify: k=find(e.xunmap.window); if(k&&e.xunmap.window==k->win){ if(k->ignore) k->ignore--; else if(e.xunmap.event==k->frame) unmanage(k,0); } break;
     case DestroyNotify: k=find(e.xdestroywindow.window); if(k&&e.xdestroywindow.window==k->win) unmanage(k,1); break;
@@ -95,12 +112,23 @@ int main(void){
     case ButtonPress: k=find(e.xbutton.window); if(!k) break;
       if(active!=k->win) focus(k); else XRaiseWindow(d,k->frame);
       if(e.xbutton.window==k->win){ XAllowEvents(d,ReplayPointer,CurrentTime); break; }
-      if(e.xbutton.y<TH){ int x=e.xbutton.x;
-        if(x>k->w-34) closew(k); else if(x>k->w-64) maximize(k); else if(x>k->w-92) minimize(k);
-        else { static Time last; if(e.xbutton.time-last<300) maximize(k); else if(!k->max) mode=1; last=e.xbutton.time; } }
+      { int x=e.xbutton.x, y=e.xbutton.y, fw=k->w+2*B; z=0; ed=edges(k,x,y);
+        if(ed){ mode=2; k->snap=0; }
+        else if(y<TH){ if(x>fw-34) closew(k); else if(x>fw-64) maximize(k); else if(x>fw-92) minimize(k);
+          else { static Time last; if(e.xbutton.time-last<300) maximize(k); else mode=1; last=e.xbutton.time; } } }
       px=e.xbutton.x_root; py=e.xbutton.y_root; start=*k; break;
-    case MotionNotify: k=find(e.xmotion.window); if(k&&mode){ while(XCheckTypedEvent(d,MotionNotify,&e)); k->x=start.x+e.xmotion.x_root-px; k->y=start.y+e.xmotion.y_root-py; if(k->y<0)k->y=0; place(k);} break;
-    case ButtonRelease: mode=0; break;
+    case MotionNotify: k=find(e.xmotion.window); if(!k) break;
+      if(!mode){ XDefineCursor(d,k->frame,cur[edges(k,e.xmotion.x,e.xmotion.y)]); break; }
+      { while(XCheckTypedEvent(d,MotionNotify,&e)); int mx=e.xmotion.x_root, my=e.xmotion.y_root, dx=mx-px, dy=my-py, ay,ah; area(&ay,&ah);
+        if(mode==1){
+          if(abs(dx)+abs(dy)<5) break;
+          if(k->snap){ /* angedocktes Fenster abziehen */ k->snap=0; k->w=k->ow; k->h=k->oh; start=*k; start.x=mx-(k->w+2*B)/2; start.y=my-TH/2; px=mx; py=my; dx=dy=0; }
+          k->x=start.x+dx; k->y=start.y+dy; if(k->y<ay)k->y=ay; z=zone(mx,my); preview(z); }
+        else { int w=start.w,h=start.h; k->x=start.x; k->y=start.y;
+          if(ed&1) w-=dx; if(ed&2) w+=dx; if(ed&4) h-=dy; if(ed&8) h+=dy; if(w<240)w=240; if(h<120)h=120;
+          if(ed&1) k->x=start.x+start.w-w; if(ed&4) k->y=start.y+start.h-h; k->w=w; k->h=h; }
+        place(k); } break;
+    case ButtonRelease: k=find(e.xbutton.window); preview(0); if(k&&mode==1&&z){ int ox=start.x,oy=start.y,ow=start.w,oh=start.h; snap(k,z); k->ox=ox;k->oy=oy;k->ow=ow;k->oh=oh; } mode=0; z=0; break;
     case ClientMessage: k=find(e.xclient.window); if(!k) break;
       if(e.xclient.message_type==A[ACTIVE]) focus(k);
       else if(e.xclient.message_type==A[CHANGE]) minimize(k);
