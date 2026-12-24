@@ -15,3 +15,7 @@ for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-
 if [ -z "$R" ] && ! dpkg -s gir1.2-vte-2.91 >/dev/null 2>&1; then
   apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gir1.2-vte-2.91
 fi
+# Bootanimation: beim Update im Hintergrund, damit der Knopf nicht abbricht
+if [ -z "$R" ]; then
+  systemd-run --unit=bonbon-bootanim --collect sh /opt/bonbon/session/bootanim.sh
+fi

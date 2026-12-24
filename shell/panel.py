@@ -140,6 +140,7 @@ def rebuild():
     c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
     for o in (bar, desk):
         for ch in o.get_children(): ch.destroy()
+    colors()
     desk.set_size_request(W, H); desk.resize(W, H); desk.move(0, 0)
     css = "window.desktop { background: url('%s') center / cover; }" % c["wallpaper"].replace("\\", "").replace("'", "\\'") if c["wallpaper"] and os.path.isfile(c["wallpaper"]) else ""
     wall.load_from_data(css.encode())

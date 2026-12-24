@@ -1,0 +1,16 @@
+# Bonbon-Bootanimation. Farben sind schon umgekehrt (defekter Bildschirm).
+Window.SetBackgroundTopColor(0.835, 0.918, 0.812);
+Window.SetBackgroundBottomColor(0.835, 0.918, 0.812);
+candy = Image("candy.png"); dot = Image("dot.png");
+sprite = Sprite();
+cx = Window.GetWidth() / 2; cy = Window.GetHeight() / 2;
+for (i = 0; i < 3; i++) { dots[i] = Sprite(dot); dots[i].SetPosition(cx - 37 + i * 30, cy + 130, 1); }
+t = 0;
+fun refresh() {
+  t++;
+  img = candy.Rotate(t * 0.05);
+  sprite.SetImage(img);
+  sprite.SetPosition(cx - img.GetWidth() / 2, cy - img.GetHeight() / 2 - 20 + Math.Sin(t * 0.08) * 8, 1);
+  for (i = 0; i < 3; i++) dots[i].SetOpacity(0.25 + 0.75 * Math.Abs(Math.Sin(t * 0.06 - i * 0.8)));
+}
+Plymouth.SetRefreshFunction(refresh);

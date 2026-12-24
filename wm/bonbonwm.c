@@ -25,10 +25,12 @@ static C *find(Window w){ for(int i=0;i<n;i++) if(c[i].win==w||c[i].frame==w) re
 static void list(void){ Window l[MAXC]; for(int i=0;i<n;i++) l[i]=c[i].win; XChangeProperty(d,root,A[CLIENTS],XA_WINDOW,32,PropModeReplace,(unsigned char*)l,n); XChangeProperty(d,root,XInternAtom(d,"_NET_CLIENT_LIST_STACKING",False),XA_WINDOW,32,PropModeReplace,(unsigned char*)l,n); }
 static void state(C *k){ long s[2]={k->min?IconicState:NormalState,0}; XChangeProperty(d,k->win,A[WMSTATE],A[WMSTATE],32,PropModeReplace,(unsigned char*)s,2);
   XChangeProperty(d,k->win,A[STATE],XA_ATOM,32,PropModeReplace,(unsigned char*)&A[HIDDEN],k->min?1:0); }
+static unsigned long accent(void){ unsigned long v=0xe83e8c; char path[512]; snprintf(path,sizeof path,"%s/.config/bonbon/accent",getenv("HOME")?getenv("HOME"):"");
+  FILE *f=fopen(path,"r"); if(f){ unsigned long x; if(fscanf(f,"#%6lx",&x)==1) v=x; fclose(f); } return v; }
 static void draw(C *k){
   int on=k->win==active, fw=k->w+2*B; GC g=XCreateGC(d,k->frame,0,0);
   XSetForeground(d,g,on?0x2b2b2e:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,k->h+TH+B);
-  XSetForeground(d,g,on?0xe83e8c:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,2);
+  XSetForeground(d,g,on?accent():0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,2);
   XftDraw *x=XftDrawCreate(d,k->frame,DefaultVisual(d,0),DefaultColormap(d,0));
   XftColor col; XRenderColor rc={0xf000,0xf000,0xf000,0xffff}; if(!on) rc.red=rc.green=rc.blue=0xa000;
   XftColorAllocValue(d,DefaultVisual(d,0),DefaultColormap(d,0),&rc,&col);
@@ -59,7 +61,7 @@ static void snap(C *k,int m){ if(m){ if(!k->snap){ k->ox=k->x;k->oy=k->y;k->ow=k
 static void maximize(C *k){ snap(k,k->snap==1?0:1); }
 static int zone(int x,int y){ int ay,ah; area(&ay,&ah); int l=x<=2,r=x>=sw-3,t=y<=ay+2,bt=y>=ay+ah-3;
   if(l) return y<ay+60?4:y>ay+ah-60?6:2; if(r) return y<ay+60?5:y>ay+ah-60?7:3; if(t) return x<60?4:x>sw-60?5:1; (void)bt; return 0; }
-static void preview(int m){ if(!m){ XUnmapWindow(d,ghost); return; } int x,y,w,h; geom(m,&x,&y,&w,&h); XMoveResizeWindow(d,ghost,x+6,y+6,w-12,h-12); XMapRaised(d,ghost); }
+static void preview(int m){ if(!m){ XUnmapWindow(d,ghost); return; } int x,y,w,h; geom(m,&x,&y,&w,&h); XMoveResizeWindow(d,ghost,x+6,y+6,w-12,h-12); XSetWindowBackground(d,ghost,accent()); XMapRaised(d,ghost); XClearWindow(d,ghost); }
 static int edges(C *k,int x,int y){ int fw=k->w+2*B, fh=k->h+TH+B, m=0; if(k->snap==1) return 0;
   if(x<B) m|=1; if(x>=fw-B) m|=2; if(y<3) m|=4; if(y>=fh-B) m|=8; if((m&3)&&y>fh-16) m|=8; if((m&8)&&x<16) m|=1; if((m&8)&&x>fw-16) m|=2; return m; }
 static void closew(C *k){ Atom *p; int num,ok=0; if(XGetWMProtocols(d,k->win,&p,&num)){ while(num--) if(p[num]==A[DEL]) ok=1; XFree(p); }

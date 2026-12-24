@@ -23,7 +23,7 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  systemd-sysv libpam-systemd dbus-user-session polkitd sudo kbd console-setup locales udev \
  live-boot live-boot-initramfs-tools initramfs-tools zstd systemd-zram-generator \
  grub-common grub2-common grub-pc-bin grub-efi-amd64-bin fdisk dosfstools e2fsprogs squashfs-tools \
- network-manager wpasupplicant wireless-regdb systemd-resolved ca-certificates \
+ plymouth plymouth-themes network-manager wpasupplicant wireless-regdb systemd-resolved ca-certificates \
  xserver-xorg xserver-xorg-video-all xserver-xorg-input-libinput xinit x11-xserver-utils x11-xkb-utils xcalib picom \
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \
@@ -52,19 +52,19 @@ mkdir -p $R/etc/NetworkManager/conf.d; : > $R/etc/NetworkManager/conf.d/10-globa
 echo bonbon > $R/etc/hostname; printf '127.0.0.1 localhost bonbon\n' > $R/etc/hosts
 echo 'de_DE.UTF-8 UTF-8' > $R/etc/locale.gen; run locale-gen; echo 'LANG=de_DE.UTF-8' > $R/etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Berlin $R/etc/localtime
-sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.4"/' $R/usr/lib/os-release
+sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.5"/' $R/usr/lib/os-release
 # Umgekehrte Textkonsole + Boot-Menü
 INV="vt.default_red=255,85,255,85,255,85,255,85,170,0,170,0,170,0,170,0 vt.default_grn=255,255,85,170,255,255,85,85,170,170,0,0,170,170,0,0 vt.default_blu=255,255,255,255,85,85,85,85,170,170,170,170,0,0,0,0"
 cat > $R/etc/default/grub <<G
 GRUB_DEFAULT=0
 GRUB_TIMEOUT=2
 GRUB_DISTRIBUTOR=Bonbon
-GRUB_CMDLINE_LINUX_DEFAULT="quiet loglevel=3 $INV"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 $INV"
 GRUB_DISABLE_OS_PROBER=true
 GRUB_TERMINAL=console
 G
 printf '#!/bin/sh\necho "set color_normal=black/white"\necho "set color_highlight=white/black"\necho "set menu_color_normal=black/white"\necho "set menu_color_highlight=white/black"\n' > $R/etc/grub.d/06_bonbon; chmod +x $R/etc/grub.d/06_bonbon
-run update-initramfs -u
+run sh /opt/bonbon/session/bootanim.sh
 rm $R/usr/sbin/policy-rc.d; ln -sf ../run/systemd/resolve/stub-resolv.conf $R/etc/resolv.conf
 umount -R $R/proc $R/sys $R/dev
 # ISO
@@ -79,7 +79,7 @@ set color_highlight=white/black
 set menu_color_normal=black/white
 set menu_color_highlight=white/black
 menuentry "Bonbon starten / installieren" {
-  linux /live/vmlinuz boot=live quiet loglevel=3 $INV
+  linux /live/vmlinuz boot=live quiet splash loglevel=3 $INV
   initrd /live/initrd
 }
 menuentry "Bonbon (sicherer Grafikmodus)" {

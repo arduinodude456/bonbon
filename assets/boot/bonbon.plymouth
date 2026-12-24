@@ -1,0 +1,7 @@
+[Plymouth Theme]
+Name=Bonbon
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bonbon
+ScriptFile=/usr/share/plymouth/themes/bonbon/bonbon.script

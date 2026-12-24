@@ -18,13 +18,41 @@ window.desktop { background:linear-gradient(135deg,#3a1c4a,#8a2d6b 55%,#f06c9b);
 .desktop button { color:white; text-shadow:0 1px 3px black; }
 .desktop button:hover { background:alpha(white,0.18); }
 """
+import colorsys, re
+# Name -> (Farbton, Saettigungsfaktor); None = Original
+PALETTES = {"Himbeere": None, "Blaubeere": (0.60, 1.0), "Apfel": (0.33, 0.8), "Orange": (0.07, 1.0), "Traube": (0.76, 0.9), "Minze": (0.47, 0.85), "Lakritz": (0.62, 0.15)}
+def recolor(css, name):
+    p = PALETTES.get(name)
+    if not p: return css
+    def one(m):
+        h, l, s = colorsys.rgb_to_hls(*[int(m[0][i:i+2], 16) / 255 for i in (1, 3, 5)])
+        if not (h > 0.72 and s > 0.1): return m[0]
+        r = colorsys.hls_to_rgb((p[0] + h - 0.92) % 1, l, s * p[1])
+        return "#%02x%02x%02x" % tuple(round(x * 255) for x in r)
+    return re.sub("#[0-9a-fA-F]{6}", one, css)
+_providers = []
+def colors():
+    """Palette auf diese App anwenden"""
+    name = load()["palette"]
+    with open(os.path.join(BASE, "theme", "gtk.css")) as f: base = f.read()
+    screen = Gdk.Screen.get_default()
+    for old in _providers: Gtk.StyleContext.remove_provider_for_screen(screen, old)
+    _providers.clear()
+    for text, prio in ((base, 500), (CSS.decode(), 600)):
+        p = Gtk.CssProvider(); p.load_from_data(recolor(text, name).encode())
+        Gtk.StyleContext.add_provider_for_screen(screen, p, prio); _providers.append(p)
+def set_palette(name):
+    """Palette speichern, auch fuer Fensterrahmen und fremde Programme"""
+    with open(os.path.join(BASE, "theme", "gtk.css")) as f: base = f.read()
+    d = os.path.expanduser("~/.themes/Bonbon/gtk-3.0"); os.makedirs(d, exist_ok=True)
+    with open(d + "/gtk.css", "w") as f: f.write(recolor(base, name))
+    os.makedirs(CONF, exist_ok=True)
+    with open(CONF + "/accent", "w") as f: f.write(recolor("#e83e8c", name))
+    save(palette=name); colors()
 def theme():
     s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Bonbon")
-    t = Gtk.CssProvider(); t.load_from_path(os.path.join(BASE, "theme", "gtk.css"))
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), t, 500)
     s.set_property("gtk-icon-theme-name", "Papirus"); s.set_property("gtk-font-name", "Ubuntu 11")
-    p = Gtk.CssProvider(); p.load_from_data(CSS)
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 600)
+    colors()
 def icon(name, size=24):
     i = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.DIALOG); i.set_pixel_size(size); return i
 def app(name):
@@ -46,7 +74,7 @@ def message(parent, text):
 # ---- Einstellungen auf der Festplatte ----
 import json
 CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settings.json")
-DEFAULTS = {"panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
+DEFAULTS = {"palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
     "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
     "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False}
 def load():

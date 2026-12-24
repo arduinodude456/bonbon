@@ -51,6 +51,12 @@ if out: choice(p, "Auflösung", modes, cur, lambda m: (sh("xrandr", "--output", 
 if shutil.which("brightnessctl") and os.path.isdir("/sys/class/backlight") and os.listdir("/sys/class/backlight"):
     info = sh("brightnessctl", "-m").split(",")
     slider(p, "Helligkeit", 5, 100, 5, int(info[3].rstrip("%")) if len(info) > 3 else 100, lambda v: sh("brightnessctl", "set", "%d%%" % v))
+# Farben
+p = page("Farben")
+for n in PALETTES:
+    sw = Gtk.Label(); sw.set_markup('<span size="x-large" foreground="%s">⬤</span>' % recolor("#e83e8c", n))
+    p.add(button(n, sw, lambda n=n: set_palette(n)))
+p.add(label("Offene Fenster anderer Apps übernehmen die Farbe nach dem nächsten Start."))
 # Hintergrund
 p = page("Hintergrund")
 fc = Gtk.FileChooserButton(title="Bild wählen"); ff = Gtk.FileFilter(); ff.add_pixbuf_formats(); fc.set_filter(ff); fc.set_size_request(240, -1)
@@ -178,7 +184,7 @@ p = page("Info")
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
 ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
-p.add(label("Bonbon 0.4\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+p.add(label("Bonbon 0.5\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
 ust = label("")
 def update():
     ust.set_text("Lade Update (nur wenige KB) …")
