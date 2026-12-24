@@ -14,6 +14,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
     "settings": ("Einstellungen","preferences-system",lambda: app("settings"),"System"),
     "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
     "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
+OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")
 SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
 CATS = [("Favoriten","starred"),("Alle","view-app-grid"),("Internet","applications-internet"),("Büro","applications-office"),("Multimedia","applications-multimedia"),

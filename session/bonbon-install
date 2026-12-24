@@ -3,6 +3,9 @@
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 disk=$1
+name=$2
+IFS= read -r pass
+[[ $name =~ ^[a-z][a-z0-9_-]{0,30}$ && $name != root ]] || { echo "Ungueltiger Name"; exit 1; }
 live=$(findmnt -nro SOURCE /run/live/medium)
 livedisk=/dev/$(lsblk -nro PKNAME "$live" | head -1)
 [ "$livedisk" = /dev/ ] && livedisk=$live
@@ -32,6 +35,16 @@ chroot $m update-initramfs -u
 chroot $m grub-install --target=i386-pc "$disk"
 chroot $m grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram
 chroot $m update-grub
+echo "STEP Konto anlegen"
+if [ "$name" != bonbon ]; then
+  chroot $m usermod -l "$name" -d "/home/$name" -m bonbon
+  chroot $m groupmod -n "$name" bonbon
+  sed -i "s/^bonbon ALL/$name ALL/" $m/etc/sudoers.d/*
+  sed -i "s/--autologin bonbon/--autologin $name/" $m/etc/systemd/system/getty@tty1.service.d/auto.conf
+  sed -i "s/s.user==\"bonbon\"/s.user==\"$name\"/g" $m/etc/polkit-1/rules.d/50-bonbon.rules
+fi
+printf '%s:%s\n' "$name" "$pass" | chroot $m chpasswd
+echo "$name ALL=(ALL:ALL) ALL" > $m/etc/sudoers.d/00-admin; chmod 440 $m/etc/sudoers.d/00-admin
 rm -f $m/etc/machine-id; touch $m/etc/machine-id
 sync; umount -R $m
 echo "STEP Fertig"

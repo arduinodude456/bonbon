@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bonbon Installer"""
-import subprocess, json, threading
+import subprocess, json, threading, re
 from common import *
-win = window("Bonbon installieren", 560, 380)
+win = window("Bonbon installieren", 560, 560)
 def disks():
     live = subprocess.run(["findmnt","-nro","SOURCE","/run/live/medium"], capture_output=True, text=True).stdout.strip()
     data = json.loads(subprocess.run(["lsblk","-Jbpo","NAME,SIZE,MODEL,TYPE"], capture_output=True, text=True).stdout)
@@ -19,15 +19,22 @@ def scan():
     for n, t in disks(): combo.append(n, t)
     combo.set_active(0)
 scan()
+user = Gtk.Entry(placeholder_text="Benutzername (klein, z. B. alex)")
+pw1 = Gtk.Entry(placeholder_text="Passwort (für sudo)", visibility=False); pw2 = Gtk.Entry(placeholder_text="Passwort wiederholen", visibility=False)
+for w in (user, pw1, pw2): box.add(w)
 status = Gtk.Label(); prog = Gtk.ProgressBar(); go = Gtk.Button(label="Installieren"); go.get_style_context().add_class("suggested-action")
 again = Gtk.Button(label="Neu suchen"); again.connect("clicked", lambda *_: scan())
 def start(*_):
     disk = combo.get_active_id()
+    name, pw = user.get_text().strip(), pw1.get_text()
+    if not re.fullmatch("[a-z][a-z0-9_-]{0,30}", name) or name == "root": return message(win, "Benutzername: nur Kleinbuchstaben, Ziffern, - und _, vorne ein Buchstabe.")
+    if len(pw) < 4 or pw != pw2.get_text(): return message(win, "Passwörter müssen gleich sein und mindestens 4 Zeichen haben.")
     if not disk or not confirm(win, "Wirklich alles auf diesem Laufwerk löschen?\n" + combo.get_active_text()): return
     go.set_sensitive(False); again.set_sensitive(False)
     pulse = GLib.timeout_add(150, lambda: prog.pulse() or True)
     def work():
-        p = subprocess.Popen(["sudo","-n","/usr/local/bin/bonbon-install",disk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.Popen(["sudo","-n","/usr/local/bin/bonbon-install",disk,name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p.stdin.write(pw + "\n"); p.stdin.close()
         with open("/tmp/bonbon-install.log", "w") as log:
             for line in p.stdout:
                 log.write(line); log.flush()

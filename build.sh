@@ -27,7 +27,7 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  xserver-xorg xserver-xorg-video-all xserver-xorg-input-libinput xinit x11-xserver-utils x11-xkb-utils xcalib picom \
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \
- python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
+ python3-gi gir1.2-vte-2.91 gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
  xdg-utils gvfs shared-mime-info mpv epiphany-browser abiword flatpak xdg-desktop-portal-gtk
 run apt-get clean
 # Bonbon selbst
@@ -52,7 +52,7 @@ mkdir -p $R/etc/NetworkManager/conf.d; : > $R/etc/NetworkManager/conf.d/10-globa
 echo bonbon > $R/etc/hostname; printf '127.0.0.1 localhost bonbon\n' > $R/etc/hosts
 echo 'de_DE.UTF-8 UTF-8' > $R/etc/locale.gen; run locale-gen; echo 'LANG=de_DE.UTF-8' > $R/etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Berlin $R/etc/localtime
-sed -i 's/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.2"/' $R/usr/lib/os-release
+sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.3"/' $R/usr/lib/os-release
 # Umgekehrte Textkonsole + Boot-Menü
 INV="vt.default_red=255,85,255,85,255,85,255,85,170,0,170,0,170,0,170,0 vt.default_grn=255,255,85,170,255,255,85,85,170,170,0,0,170,170,0,0 vt.default_blu=255,255,255,255,85,85,85,85,170,170,170,170,0,0,0,0"
 cat > $R/etc/default/grub <<G
