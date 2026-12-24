@@ -1,0 +1,13 @@
+# Bonbon 🍬
+Schlanke Linux-Distribution (Ubuntu-Basis, ohne Snap) mit eigenem Desktop im Cinnamon-Stil. Farben sind standardmäßig invertiert.
+
+![Desktop](screenshot.png)
+
+## Installieren
+1. Unter **Releases** die `bonbon.iso` herunterladen.
+2. Mit EtchDroid auf einen USB-Stick schreiben.
+3. Im BIOS **Secure Boot ausschalten**, vom Stick starten.
+4. „Bonbon installieren“ öffnen und den Ziel-Stick (mind. 8 GB) wählen. Er wird komplett gelöscht.
+
+## Selbst bauen
+GitHub Actions baut das Image (`.github/workflows/build.yml`).

@@ -1,0 +1,4 @@
+#!/bin/sh
+export XDG_CURRENT_DESKTOP=Bonbon
+export XDG_DATA_DIRS="/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share:/usr/local/share:/usr/share"
+exec dbus-run-session sh /opt/bonbon/session/start

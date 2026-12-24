@@ -1,0 +1,21 @@
+#!/bin/sh
+# Einziger Root-Helfer des AppStores: nur feste Pakete
+set -e
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+case "$1" in install|remove) ;; *) exit 2;; esac
+case "$2:$3" in
+ flatpak:io.mrarm.mcpelauncher|flatpak:org.mozilla.firefox) ;;
+ apt:libreoffice-writer|apt:gnumeric|apt:vlc|apt:gimp|apt:galculator|apt:gpicview|apt:evince|apt:supertux) ;;
+ *) exit 2;;
+esac
+if [ "$2" = apt ]; then
+  [ "$1" = install ] && apt-get update
+  apt-get "$1" -y "$3"
+  apt-get clean
+elif [ "$1" = install ]; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --system -y --noninteractive flathub "$3"
+else
+  flatpak uninstall --system -y --noninteractive "$3"
+  flatpak uninstall --system -y --noninteractive --unused
+fi

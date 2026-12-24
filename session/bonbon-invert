@@ -1,0 +1,4 @@
+#!/bin/sh
+# Farben umkehren (defekter Bildschirm) - Standard: an
+xcalib -clear
+[ -e "$HOME/.config/bonbon/no-invert" ] || xcalib -invert -alter

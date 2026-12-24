@@ -1,0 +1,37 @@
+#!/bin/bash
+# Installiert Bonbon auf eine Platte/einen Stick. Aufruf: bonbon-install /dev/sdX
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+disk=$1
+live=$(findmnt -nro SOURCE /run/live/medium)
+livedisk=/dev/$(lsblk -nro PKNAME "$live" | head -1)
+[ "$livedisk" = /dev/ ] && livedisk=$live
+[ "$(lsblk -dnro TYPE "$disk")" = disk ] || { echo "Kein Laufwerk"; exit 1; }
+[ "$disk" != "$livedisk" ] || { echo "Das ist der Installations-Stick"; exit 1; }
+case $disk in *[0-9]) p=${disk}p;; *) p=$disk;; esac
+echo "STEP Stick vorbereiten"
+umount "$disk"* 2>/dev/null || true
+wipefs -a "$disk"
+printf 'label: gpt\nsize=1MiB, type=21686148-6449-6E6F-744E-656564454649\nsize=300MiB, type=U\ntype=L\n' | sfdisk "$disk"
+udevadm settle
+mkfs.vfat -F32 "${p}2"
+mkfs.ext4 -F -L bonbon "${p}3"
+m=/mnt/ziel; mkdir -p $m; mount "${p}3" $m
+echo "STEP System kopieren (dauert lange)"
+unsquashfs -f -d $m /run/live/medium/live/filesystem.squashfs
+mkdir -p $m/boot/efi; mount "${p}2" $m/boot/efi
+echo "STEP Startprogramm einrichten"
+cat > $m/etc/fstab <<F
+UUID=$(blkid -s UUID -o value "${p}3") / ext4 noatime,errors=remount-ro 0 1
+UUID=$(blkid -s UUID -o value "${p}2") /boot/efi vfat umask=0077,nofail 0 1
+F
+for d in dev proc sys; do mount --rbind /$d $m/$d; mount --make-rslave $m/$d; done
+rm -f $m/etc/sudoers.d/bonbon-live
+chroot $m env DEBIAN_FRONTEND=noninteractive apt-get purge -y live-boot live-boot-initramfs-tools
+chroot $m update-initramfs -u
+chroot $m grub-install --target=i386-pc "$disk"
+chroot $m grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram
+chroot $m update-grub
+rm -f $m/etc/machine-id; touch $m/etc/machine-id
+sync; umount -R $m
+echo "STEP Fertig"

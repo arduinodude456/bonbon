@@ -1,0 +1,9 @@
+#!/bin/sh
+bonbon-invert
+setxkbmap de
+xset s off -dpms
+dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
+pipewire & (sleep 1; wireplumber) & (sleep 1; pipewire-pulse) &
+picom --config /opt/bonbon/session/picom.conf &
+/usr/bin/python3 /opt/bonbon/shell/panel.py &
+exec /opt/bonbon/wm/bonbonwm
