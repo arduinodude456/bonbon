@@ -62,12 +62,34 @@ def ask(title, value="", buttons=("OK",)):
 def say(text): status.set_text(text)
 
 # ---- Identitaet ----
+def import_account(*_):
+    """Konto vom Reader aus KOReaders settings.reader.lua uebernehmen"""
+    global shown
+    if me.get("id") and not confirm(win, "Das Konto %s auf diesem Gerät durch das Reader-Konto ersetzen?" % me["name"]): return
+    d = Gtk.FileChooserDialog(title="settings.reader.lua vom Reader auswählen", transient_for=win)
+    d.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Übernehmen", Gtk.ResponseType.OK)
+    path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None; d.destroy()
+    if not path: return
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f: text = f.read()
+    except OSError as e: return say("Datei nicht lesbar: %s" % e)
+    found = {}
+    for key, field in (("id", "device_id"), ("secret", "device_secret"), ("name", "display_name")):
+        m = re.search(r'\["%s"\]\s*=\s*"((?:[^"\\]|\\.)+)"' % field, text)
+        if not m: return say("In dieser Datei ist kein DChat-Konto.")
+        found[key] = re.sub(r"\\(.)", r"\1", m[1])
+    me.clear(); me.update(found); store(); account.set_label("Konto löschen / abmelden")
+    shown = None; say("Angemeldet als " + me["name"]); refresh_people(); sync()
+
 def identity(*_):
     if me.get("id"):
         d = Gtk.MessageDialog(transient_for=win, text="DChat-Konto von %s auf beiden Diensten löschen? Öffentliche Nachrichten bleiben sichtbar." % me["name"])
-        d.add_button("Abbrechen", 0); d.add_button("Konto löschen", 1)
-        yes = d.run() == 1; d.destroy()
-        if not yes: return
+        d.add_button("Abbrechen", 0); d.add_button("Nur hier abmelden", 2); d.add_button("Konto löschen", 1)
+        choice = d.run(); d.destroy()
+        if choice == 2:
+            me.clear(); store(); people.select_row(people.get_row_at_index(0)); refresh_people()
+            account.set_label("Konto erstellen"); return say("Abgemeldet.")
+        if choice != 1: return
         def delete():
             errors = []
             for p in (False, True):
@@ -86,7 +108,7 @@ def identity(*_):
         try: register(True)
         except Exception: pass   # wird beim ersten privaten Zugriff nachgeholt
     def done(_):
-        store(); account.set_label("Konto löschen"); say("Angemeldet als " + name); refresh_people()
+        store(); account.set_label("Konto löschen / abmelden"); say("Angemeldet als " + name); refresh_people()
     def failed(text): me.clear(); say(text)
     run(create, done, failed)
 
@@ -243,7 +265,8 @@ search = Gtk.SearchEntry(placeholder_text="Person suchen (Enter)"); left.add(sea
 search.connect("activate", lambda e: refresh_people(e.get_text().strip()))
 people = Gtk.ListBox(); people.add(person("", "Öffentliche Lounge")); people.connect("row-selected", open_chat)
 ps = Gtk.ScrolledWindow(); ps.add(people); left.pack_start(ps, True, True, 0)
-account = Gtk.Button(label="Konto löschen" if me.get("id") else "Konto erstellen"); account.connect("clicked", identity); left.add(account)
+account = Gtk.Button(label="Konto löschen / abmelden" if me.get("id") else "Konto erstellen"); account.connect("clicked", identity); left.add(account)
+imp = Gtk.Button(label="Reader-Konto übernehmen"); imp.connect("clicked", import_account); left.add(imp)
 root.add(left)
 right = Gtk.Box(orientation=1, spacing=6, margin=8)
 head = Gtk.Box(spacing=6); heading = Gtk.Label(xalign=0); head.pack_start(heading, True, True, 0)
