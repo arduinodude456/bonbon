@@ -1,4 +1,5 @@
 #!/bin/sh
+export XCURSOR_THEME=Bonbon XCURSOR_SIZE=24
 export GTK_THEME=Bonbon
 bonbon-invert
 setxkbmap de

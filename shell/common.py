@@ -56,7 +56,7 @@ def set_palette(name):
     save(palette=name); colors()
 def theme():
     s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Bonbon")
-    s.set_property("gtk-icon-theme-name", "Papirus"); s.set_property("gtk-font-name", "Ubuntu 11")
+    s.set_property("gtk-icon-theme-name", "Papirus"); s.set_property("gtk-cursor-theme-name", "Bonbon"); s.set_property("gtk-font-name", "Ubuntu 11")
     colors()
 def icon(name, size=24):
     i = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.DIALOG); i.set_pixel_size(size); return i

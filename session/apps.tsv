@@ -10,12 +10,15 @@ Firefox|flatpak|org.mozilla.firefox|firefox|Internet|Webbrowser
 Chromium|flatpak|org.chromium.Chromium|chromium|Internet|Webbrowser
 Discord|flatpak|com.discordapp.Discord|discord|Internet|Chat und Sprache
 Telegram|flatpak|org.telegram.desktop|telegram|Internet|Messenger
+Claude|claude|claude-desktop|internet-chat|Internet|KI-Assistent von Anthropic (Beta, Konto nötig)
+E-Mail|apt|geary|internet-mail|Internet|Schlankes E-Mail-Programm (Geary)
 Thunderbird|flatpak|org.mozilla.Thunderbird|thunderbird|Internet|E-Mail
 Transmission|apt|transmission-gtk|transmission|Internet|Torrent-Programm
 LibreOffice Writer|apt|libreoffice-writer|libreoffice-writer|Büro|Texte schreiben
 LibreOffice Calc|apt|libreoffice-calc|libreoffice-calc|Büro|Tabellen
 LibreOffice Impress|apt|libreoffice-impress|libreoffice-impress|Büro|Präsentationen
 Tabellen leicht|apt|gnumeric|gnumeric|Büro|Kleine Tabellenkalkulation
+KOReader|flatpak|rocks.koreader.KOReader|accessories-ebook-reader|Büro|E-Books und PDFs lesen
 PDF-Leser|apt|evince|evince|Büro|PDFs lesen
 VLC|apt|vlc|vlc|Medien|Spielt fast jedes Video
 Spotify|flatpak|com.spotify.Client|spotify|Medien|Musik streamen

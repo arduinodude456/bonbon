@@ -2,6 +2,7 @@
 export GTK_THEME=Bonbon
 gsettings set org.gnome.desktop.wm.preferences button-layout ":" 2>/dev/null
 bonbon-invert
+xsetroot -cursor_name left_ptr
 /usr/bin/python3 -c "import sys; sys.path.insert(0, '/opt/bonbon/shell'); import common; common.apply_input()"
 dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
 pipewire & (sleep 1; wireplumber) & (sleep 1; pipewire-pulse) &

@@ -10,8 +10,13 @@ chmod -R a+rX $R/opt/bonbon
 chmod 755 $R/opt/bonbon/wm/bonbonwm $R/opt/bonbon/session/start $R/opt/bonbon/session/greeter
 cp $S/theme/gtk.css $R/usr/share/themes/Bonbon/gtk-3.0/gtk.css
 for f in bonbon-invert bonbon-pkg bonbon-install bonbon-update bonbon-upgrade bonbon-users; do install -m755 $S/session/$f $R/usr/local/bin/$f; done
+# Eigener Mauszeiger
+rm -rf $R/usr/share/icons/Bonbon; mkdir -p $R/usr/share/icons/Bonbon $R/usr/share/icons/default
+cp -a $S/assets/cursors $R/usr/share/icons/Bonbon/cursors
+printf '[Icon Theme]\nName=Bonbon\n' > $R/usr/share/icons/Bonbon/index.theme
+printf '[Icon Theme]\nInherits=Bonbon\n' > $R/usr/share/icons/default/index.theme
 # Browser & Co.: keine zweiten Fensterknoepfe, der Fenstermanager hat schon welche
-for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-layout=:\ngtk-font-name=Ubuntu 11\n' > $R/etc/gtk-$v/settings.ini; done
+for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-layout=:\ngtk-cursor-theme-name=Bonbon\ngtk-font-name=Ubuntu 11\n' > $R/etc/gtk-$v/settings.ini; done
 # Anmeldung, Profile, Laufwerke: auf installierten Systemen im Hintergrund,
 # und bei jedem Start erneut, bis es geklappt hat (Internet noetig)
 if [ -z "$R" ]; then

@@ -4,10 +4,31 @@ set -e
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
 action=$1 kind=$2 pkg=$3
 case $action in install|remove) ;; *) exit 2;; esac
-case $kind in apt|flatpak) ;; *) exit 2;; esac
+case $kind in apt|flatpak|claude) ;; *) exit 2;; esac
 cut -d'|' -f2,3 /opt/bonbon/session/apps.tsv | grep -qxF -- "$kind|$pkg" || exit 2
 fp(){ script -qfec "flatpak $* " /dev/null; }   # Pseudo-Terminal, damit Prozente erscheinen
-if [ $kind = apt ]; then
+if [ $kind = claude ]; then
+  # Offizielle Paketquelle von Anthropic
+  key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+  list=/etc/apt/sources.list.d/claude-desktop.list
+  if [ $action = install ]; then
+    echo "PHASE Anthropic-Paketquelle einrichten"
+    apt-get update
+    apt-get install -y --no-install-recommends gpg gnome-keyring libpam-gnome-keyring xdg-utils
+    tmp=$(mktemp)
+    python3 -I -c 'import sys,urllib.request as u; open(sys.argv[1],"wb").write(u.urlopen("https://downloads.claude.ai/claude-desktop/key.asc",timeout=60).read())' "$tmp"
+    fpr=$(gpg --show-keys --with-colons "$tmp" | awk -F: '$1=="fpr"{print $10}')
+    [ "$fpr" = 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ] || { echo "E: Falscher Schluessel"; exit 1; }
+    install -m644 "$tmp" $key; rm -f "$tmp"
+    echo "deb [arch=amd64,arm64 signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" > $list
+    apt-get update
+    apt-get -o APT::Status-Fd=1 install -y --no-install-recommends "$pkg"
+  else
+    apt-get -o APT::Status-Fd=1 remove -y "$pkg"
+    rm -f $list $key
+  fi
+  apt-get clean
+elif [ $kind = apt ]; then
   if [ $action = install ]; then echo "PHASE Paketlisten laden"; apt-get update; fi
   apt-get -o APT::Status-Fd=1 $action -y "$pkg"
   apt-get clean

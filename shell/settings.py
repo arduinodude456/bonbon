@@ -235,7 +235,7 @@ p = page("Info")
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
 ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
-p.add(label("Bonbon 0.8\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+p.add(label("Bonbon 0.9\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
 ust = label("")
 def update():
     ust.set_text("Lade Update (nur wenige KB) …")
