@@ -10,6 +10,8 @@ Firefox|flatpak|org.mozilla.firefox|firefox|Internet|Webbrowser
 Chromium|flatpak|org.chromium.Chromium|chromium|Internet|Webbrowser
 Discord|flatpak|com.discordapp.Discord|discord|Internet|Chat und Sprache
 Telegram|flatpak|org.telegram.desktop|telegram|Internet|Messenger
+WhatsApp (ZapZap)|flatpak|com.rtosta.zapzap|whatsapp|Internet|WhatsApp-Desktop-App (inoffiziell)
+GitHub Desktop|flatpak|io.github.shiftey.Desktop|github-desktop|Internet|Git und GitHub (Linux-Version der Community)
 Claude|claude|claude-desktop|internet-chat|Internet|KI-Assistent von Anthropic (Beta, Konto nötig)
 E-Mail|apt|geary|internet-mail|Internet|Schlankes E-Mail-Programm (Geary)
 Thunderbird|flatpak|org.mozilla.Thunderbird|thunderbird|Internet|E-Mail

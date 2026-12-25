@@ -15,6 +15,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
     "settings": ("Einstellungen","preferences-system",lambda: app("settings"),"System"),
     "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
     "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
+OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),"Internet")
 OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
 OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")

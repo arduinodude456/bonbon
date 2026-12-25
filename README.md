@@ -3,6 +3,9 @@ Schlanke Linux-Distribution (Ubuntu-Basis, ohne Snap) mit eigenem Desktop im Cin
 
 ![Desktop](screenshot.png)
 
+## DChat
+Öffentliche Lounge und private Chats, gleicher Server wie das AppDock-Plugin (Startmenü → Internet).
+
 ## Installieren
 1. Unter **Releases** die `bonbon.iso` herunterladen.
 2. Mit EtchDroid auf einen USB-Stick schreiben.

@@ -72,7 +72,7 @@ switch(p, "Datum anzeigen", cfg["show_date"], lambda v: save(show_date=v))
 switch(p, "Sekunden anzeigen", cfg["clock_seconds"], lambda v: save(clock_seconds=v))
 p.add(label("Angeheftete Apps (weitere: Rechtsklick auf eine App im Menü)"))
 pins = Gtk.Box(orientation=1, spacing=4); p.add(pins)
-NAMES = {"files": "Dateien", "store": "AppStore", "settings": "Einstellungen", "web": "Internet", "write": "Schreiben", "media": "Videos & Musik"}
+NAMES = {"files": "Dateien", "store": "AppStore", "settings": "Einstellungen", "web": "Internet", "write": "Schreiben", "media": "Videos & Musik", "dchat": "DChat"}
 def title(i):
     if i in NAMES: return NAMES[i]
     a = next((a for a in Gio.AppInfo.get_all() if a.get_id() == i), None); return a.get_display_name() if a else i
