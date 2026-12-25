@@ -23,7 +23,7 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  systemd-sysv libpam-systemd dbus-user-session polkitd sudo kbd console-setup locales udev \
  live-boot live-boot-initramfs-tools initramfs-tools zstd systemd-zram-generator \
  grub-common grub2-common grub-pc-bin grub-efi-amd64-bin fdisk dosfstools e2fsprogs squashfs-tools \
- plymouth plymouth-themes network-manager wpasupplicant wireless-regdb systemd-resolved ca-certificates \
+ plymouth plymouth-themes systemd-timesyncd network-manager wpasupplicant wireless-regdb systemd-resolved ca-certificates \
  xserver-xorg xserver-xorg-video-all xserver-xorg-input-libinput xinit x11-xserver-utils x11-xkb-utils xcalib picom \
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \

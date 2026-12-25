@@ -4,6 +4,10 @@ set -e
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
 case $1 in
 check)
+  # Falsche Uhr laesst apt die Paketlisten ablehnen: Zeit aus dem Netz holen
+  python3 -I -c 'import urllib.request as u,email.utils as e,time
+t=e.parsedate_to_datetime(u.urlopen("http://archive.ubuntu.com",timeout=30).headers["Date"]).timestamp()
+if abs(t-time.time())>120: time.clock_settime(time.CLOCK_REALTIME,t)' || true
   # Laeuft gerade ein anderes Update (auch die automatische Suche), kurz warten
   for i in $(seq 60); do
     if out=$(apt-get update 2>&1); then echo "$out"; exit 0; fi

@@ -17,8 +17,8 @@ if [ -z "$R" ] && [ -f /etc/sudoers.d/bonbon-update ]; then
   chmod 440 /etc/sudoers.d/bonbon-upgrade
 fi
 # Zusatzpakete (auch beim Update auf schon installierten Systemen)
-if [ -z "$R" ] && ! dpkg -s gir1.2-vte-2.91 >/dev/null 2>&1; then
-  apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gir1.2-vte-2.91
+if [ -z "$R" ] && ! { dpkg -s gir1.2-vte-2.91 && dpkg -s systemd-timesyncd; } >/dev/null 2>&1; then
+  apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gir1.2-vte-2.91 systemd-timesyncd
 fi
 # Bootanimation: beim Update im Hintergrund, damit der Knopf nicht abbricht
 if [ -z "$R" ]; then
