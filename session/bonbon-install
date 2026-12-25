@@ -39,12 +39,10 @@ echo "STEP Konto anlegen"
 if [ "$name" != bonbon ]; then
   chroot $m usermod -l "$name" -d "/home/$name" -m bonbon
   chroot $m groupmod -n "$name" bonbon
-  sed -i "s/^bonbon ALL/$name ALL/" $m/etc/sudoers.d/*
-  sed -i "s/--autologin bonbon/--autologin $name/" $m/etc/systemd/system/getty@tty1.service.d/auto.conf
-  sed -i "s/s.user==\"bonbon\"/s.user==\"$name\"/g" $m/etc/polkit-1/rules.d/50-bonbon.rules
 fi
 printf '%s:%s\n' "$name" "$pass" | chroot $m chpasswd
-echo "$name ALL=(ALL:ALL) ALL" > $m/etc/sudoers.d/00-admin; chmod 440 $m/etc/sudoers.d/00-admin
+chroot $m gpasswd -a "$name" bonbonadmin
+rm -f $m/etc/lightdm/lightdm.conf.d/60-live.conf
 rm -f $m/etc/machine-id; touch $m/etc/machine-id
 sync; umount -R $m
 echo "STEP Fertig"

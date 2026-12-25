@@ -1,0 +1,6 @@
+#!/bin/sh
+export GTK_THEME=Bonbon
+bonbon-invert
+setxkbmap de
+xsetroot -cursor_name left_ptr
+exec /usr/bin/python3 /opt/bonbon/shell/greeter.py

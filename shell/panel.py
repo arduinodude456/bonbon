@@ -189,6 +189,16 @@ def changed(_, f, other, ev):
         def go(): pending.clear(); rebuild(); return False
         pending.append(GLib.timeout_add(250, go))
 mon.connect("changed", changed)
+# USB-Sticks & Co. automatisch einhaengen und oeffnen
+drives = Gio.VolumeMonitor.get()
+def mounted(v, res):
+    try: v.mount_finish(res)
+    except GLib.Error: return
+    m = v.get_mount()
+    if m and m.get_root().get_path(): subprocess.Popen([sys.executable, os.path.join(BASE, "shell", "files.py"), m.get_root().get_path()])
+def plugged(_, v):
+    if v.can_mount() and v.should_automount() and not v.get_mount(): v.mount(Gio.MountMountFlags.NONE, None, None, mounted)
+drives.connect("volume-added", plugged)
 scr.connect("size-changed", lambda *_: rebuild())
 GLib.timeout_add_seconds(1, tick)
 Gtk.main()

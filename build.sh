@@ -28,32 +28,26 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \
  python3-gi gir1.2-vte-2.91 gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
- xdg-utils gvfs shared-mime-info mpv epiphany-browser abiword flatpak xdg-desktop-portal-gtk
+ lightdm gir1.2-lightdm-1 udisks2 gvfs gvfs-daemons gvfs-backends ntfs-3g xdg-utils shared-mime-info mpv epiphany-browser abiword flatpak xdg-desktop-portal-gtk
 run apt-get clean
 # Bonbon selbst
 sh $SRC/session/apply.sh $SRC $R
 run id bonbon 2>/dev/null || run useradd -U -m -s /bin/bash -G sudo,video,audio,netdev,plugdev,bluetooth bonbon
 run passwd -d bonbon
 sed -i '/^%sudo/s/^/#/' $R/etc/sudoers
-echo 'bonbon ALL=(root) NOPASSWD: /usr/local/bin/bonbon-pkg' > $R/etc/sudoers.d/bonbon-store
-echo 'bonbon ALL=(root) NOPASSWD: /usr/local/bin/bonbon-update' > $R/etc/sudoers.d/bonbon-update
-echo 'bonbon ALL=(root) NOPASSWD: /usr/local/bin/bonbon-upgrade' > $R/etc/sudoers.d/bonbon-upgrade
 echo 'bonbon ALL=(root) NOPASSWD: /usr/local/bin/bonbon-install' > $R/etc/sudoers.d/bonbon-live
-chmod 440 $R/etc/sudoers.d/*
-cp $SRC/session/xinitrc $R/home/bonbon/.xinitrc
-echo '[ -z "$DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && exec startx' > $R/home/bonbon/.profile
+chmod 440 $R/etc/sudoers.d/bonbon-live
+sh $SRC/session/system.sh $R
+# Nur auf dem Live-Stick: automatisch anmelden
+printf '[Seat:*]\nautologin-user=bonbon\nautologin-user-timeout=0\n' > $R/etc/lightdm/lightdm.conf.d/60-live.conf
 run chown -R bonbon:bonbon /home/bonbon
-mkdir -p $R/etc/systemd/system/getty@tty1.service.d
-printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty --autologin bonbon --noclear %%I $TERM\n' > $R/etc/systemd/system/getty@tty1.service.d/auto.conf
-mkdir -p $R/etc/polkit-1/rules.d
-echo 'polkit.addRule(function(a,s){if(s.user=="bonbon"&&a.id.indexOf("org.freedesktop.NetworkManager.")==0||s.user=="bonbon"&&a.id.indexOf("org.freedesktop.timedate1.")==0)return polkit.Result.YES;});' > $R/etc/polkit-1/rules.d/50-bonbon.rules
 printf '[zram0]\nzram-size = ram / 2\n' > $R/etc/systemd/zram-generator.conf
 printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > $R/etc/netplan/01-nm.yaml 2>/dev/null || true
 mkdir -p $R/etc/NetworkManager/conf.d; : > $R/etc/NetworkManager/conf.d/10-globally-managed-devices.conf
 echo bonbon > $R/etc/hostname; printf '127.0.0.1 localhost bonbon\n' > $R/etc/hosts
 echo 'de_DE.UTF-8 UTF-8' > $R/etc/locale.gen; run locale-gen; echo 'LANG=de_DE.UTF-8' > $R/etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Berlin $R/etc/localtime
-sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.7"/' $R/usr/lib/os-release
+sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.8"/' $R/usr/lib/os-release
 # Umgekehrte Textkonsole + Boot-Menü
 INV="vt.default_red=255,85,255,85,255,85,255,85,170,0,170,0,170,0,170,0 vt.default_grn=255,255,85,170,255,255,85,85,170,170,0,0,170,170,0,0 vt.default_blu=255,255,255,255,85,85,85,85,170,170,170,170,0,0,0,0"
 cat > $R/etc/default/grub <<G

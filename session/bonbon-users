@@ -1,0 +1,28 @@
+#!/bin/bash
+# Benutzerprofile verwalten (laeuft ueber sudo mit Admin-Passwort)
+# add NAME 0|1 | passwd NAME | del NAME | admin NAME 0|1 ; Passwort kommt per stdin
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+cmd=$1; name=$2
+[[ $name =~ ^[a-z][a-z0-9_-]{0,30}$ && $name != root ]] || { echo "Ungültiger Name (Kleinbuchstaben und Ziffern)"; exit 1; }
+profile(){ id -nG "$name" 2>/dev/null | grep -qw bonbonuser || { echo "Kein Bonbon-Profil"; exit 1; }; }
+lastadmin(){
+  if id -nG "$name" | grep -qw bonbonadmin && [ "$(getent group bonbonadmin | cut -d: -f4 | tr , '\n' | grep -c .)" -le 1 ]; then
+    echo "Es muss einen Administrator geben"; exit 1; fi; }
+setpw(){ IFS= read -r p; [ -n "$p" ] || { echo "Leeres Passwort"; exit 1; }; printf '%s:%s\n' "$name" "$p" | chpasswd; }
+case $cmd in
+  add)
+    id "$name" >/dev/null 2>&1 && { echo "Den Namen gibt es schon"; exit 1; }
+    getent group "$name" >/dev/null && { echo "Der Name ist vergeben"; exit 1; }
+    useradd -U -m -s /bin/bash -G bonbonuser,video,audio,netdev,plugdev,bluetooth "$name"
+    [ "${3:-0}" = 1 ] && gpasswd -a "$name" bonbonadmin
+    setpw ;;
+  passwd) profile; setpw ;;
+  admin) profile; if [ "$3" = 1 ]; then gpasswd -a "$name" bonbonadmin; else lastadmin; gpasswd -d "$name" bonbonadmin; rm -f /etc/sudoers.d/00-admin; fi ;;
+  del)
+    profile; lastadmin
+    [ "$name" != "${SUDO_USER:-}" ] || { echo "Du kannst dich nicht selbst löschen"; exit 1; }
+    pgrep -u "$name" >/dev/null && { echo "Der Benutzer ist noch angemeldet"; exit 1; }
+    userdel -r "$name"; rm -f /etc/sudoers.d/00-admin ;;
+  *) exit 1 ;;
+esac

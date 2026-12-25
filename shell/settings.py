@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bonbon Einstellungen"""
-import shutil, platform, threading, time
+import shutil, platform, threading, time, grp
 from common import *
 win = window("Einstellungen", 820, 540); cfg = load()
 def sh(*c, t=20):
@@ -180,11 +180,62 @@ def empty():
     if confirm(win, "Papierkorb endgültig leeren?"): message(win, "Geleert." if ok("gio", "trash", "--empty") else "Hat nicht geklappt.")
 p.add(button("Papierkorb leeren", "user-trash", empty))
 p.add(button("Apps verwalten", "softwarecenter", lambda: app("store")))
+p = page("Benutzer")
+me = os.environ.get("USER") or os.getlogin()
+def members(g):
+    try: return grp.getgrnam(g).gr_mem
+    except KeyError: return []
+def form(title, fields):
+    d = Gtk.Dialog(title=title, transient_for=win); d.add_buttons("Abbrechen", 0, "OK", 1); d.set_default_response(1)
+    box = d.get_content_area(); box.set_spacing(6); box.set_border_width(12); es = []
+    for text, secret in fields:
+        e = Gtk.Entry(placeholder_text=text, visibility=not secret, activates_default=True, width_chars=30); box.add(e); es.append(e)
+    admin = Gtk.CheckButton(label="Administrator")
+    if title == "Neuer Benutzer": box.add(admin)
+    d.show_all(); r = d.run(); v = [e.get_text() for e in es] + [admin.get_active()]; d.destroy()
+    return v if r == 1 and all(v[:-1]) else None
+def manage(adminpw, args, newpw=""):
+    r = subprocess.run(["sudo", "-S", "-k", "-p", "", "/usr/local/bin/bonbon-users", *args], input=adminpw + "\n" + newpw + "\n", capture_output=True, text=True, timeout=120)
+    if r.returncode: message(win, r.stdout.strip() or "Falsches Passwort oder du bist kein Administrator.")
+    users_page()
+def add():
+    v = form("Neuer Benutzer", [("Name (kleingeschrieben)", False), ("Passwort für den neuen Benutzer", True), ("Dein Passwort", True)])
+    if v: manage(v[2], ["add", v[0], "1" if v[3] else "0"], v[1])
+def change(n):
+    v = form("Passwort für " + n, [("Neues Passwort", True), ("Dein Passwort (Administrator)" if n != me else "Dein bisheriges Passwort", True)])
+    if not v: return
+    if n != me or me in members("bonbonadmin"): return manage(v[1], ["passwd", n], v[0])
+    r = subprocess.run(["passwd"], input="%s\n%s\n%s\n" % (v[1], v[0], v[0]), capture_output=True, text=True, timeout=30)
+    message(win, "Passwort geändert." if r.returncode == 0 else "Hat nicht geklappt (Passwort falsch oder zu einfach).")
+def toggle(n, on):
+    v = form("Administratorrechte für " + n, [("Dein Passwort", True)])
+    if v: manage(v[0], ["admin", n, "1" if on else "0"])
+def delete(n):
+    if not confirm(win, "%s samt allen Dateien löschen?" % n): return
+    v = form(n + " löschen", [("Dein Passwort", True)])
+    if v: manage(v[0], ["del", n])
+userbox = Gtk.Box(orientation=1, spacing=8); p.add(userbox)
+def users_page():
+    clear(userbox)
+    if not os.path.exists("/var/lib/bonbon-system-2"):
+        userbox.add(label("Wird noch eingerichtet (braucht Internet). Danach einmal neu starten."))
+    elif "boot=live" in open("/proc/cmdline").read():
+        userbox.add(label("Benutzer gibt es erst auf dem installierten System."))
+    else:
+        for n in members("bonbonuser"):
+            adm = n in members("bonbonadmin"); box = Gtk.Box(spacing=6)
+            box.add(button("Passwort", "dialog-password", lambda n=n: change(n), 18))
+            box.add(button("Kein Admin" if adm else "Zum Admin", "security-high", lambda n=n, a=adm: toggle(n, not a), 18))
+            if n != me: box.add(button("Löschen", "user-trash", lambda n=n: delete(n), 18))
+            row(userbox, n + (" (Administrator)" if adm else ""), box)
+        userbox.add(button("Neuer Benutzer", "list-add", add))
+    userbox.show_all()
+users_page()
 p = page("Info")
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
 ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
-p.add(label("Bonbon 0.7\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+p.add(label("Bonbon 0.8\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
 ust = label("")
 def update():
     ust.set_text("Lade Update (nur wenige KB) …")

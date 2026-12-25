@@ -16,6 +16,8 @@ window.menu { background:#2b2b2e; color:#eee; border:1px solid #555; }
 .menu entry { background:#3c3c41; color:white; border-color:#555; }
 .dicon { border-radius:12px; padding:4px; color:white; text-shadow:0 1px 3px black; }
 .dicon.sel { background:alpha(#e83e8c,0.55); }
+.places button { background:transparent; border-color:transparent; box-shadow:none; }
+.places button:hover { background:alpha(#e83e8c,0.15); }
 .band { background:alpha(#e83e8c,0.25); border:1px solid #ff8ac1; }
 window.desktop { background:linear-gradient(135deg,#3a1c4a,#8a2d6b 55%,#f06c9b); }
 .desktop button { color:white; text-shadow:0 1px 3px black; }
