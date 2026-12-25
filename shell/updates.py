@@ -33,10 +33,10 @@ def pending():
             x = l.split("\t")
             if x[0]: rows.append((x[0], x[1] if len(x) > 1 else "", "Flathub"))
     return rows, note
-busy = False
+busy = False; reason = []
 def run(action, done):
     global busy
-    busy = True; check.set_sensitive(False); apply.set_sensitive(False)
+    reason.clear(); busy = True; check.set_sensitive(False); apply.set_sensitive(False)
     state = {"pulse": True}
     timer = GLib.timeout_add(120, lambda: (prog.pulse() if state["pulse"] else None) or True)
     def show(f, text):
@@ -59,7 +59,12 @@ def run(action, done):
                     elif t.startswith("PHASE "): GLib.idle_add(show, None, t[6:])
                     elif m := re.search(r"(\d{1,3})\s?%", t): GLib.idle_add(show, min(int(m[1]), 100) / 100, "Lade")
             rc = p.wait()
+            if rc:
+                bad = [l for l in log if l.startswith(("E:", "sudo:")) or "rror" in l]
+                reason.append((bad or log or ["keine Ausgabe (Code %d)" % rc])[-1])
             if action == "check": result = pending()
+        except OSError as ex:
+            reason.append(str(ex))
         finally:
             with open("/tmp/bonbon-updates.log", "w") as f: f.write("\n".join(log))
             def end():
@@ -72,13 +77,13 @@ def checked(rc, result):
     store.clear(); rows, note = result or ([], "")
     for r in rows: store.append(r)
     apply.set_sensitive(bool(rows))
-    if rc: status.set_text("Suche fehlgeschlagen. Internet verbunden?")
+    if rc: status.set_text("Suche fehlgeschlagen: " + (reason[-1] if reason else "unbekannt"))
     else: status.set_text(("%d Updates verfügbar" % len(rows) if rows else "Alles ist aktuell") + note)
 def installed(rc, _):
     if rc == 0:
         store.clear(); status.set_text("Fertig! Bitte 10 Minuten warten und dann neu starten.")
     else:
-        apply.set_sensitive(True); status.set_text("Hat nicht geklappt. Details in /tmp/bonbon-updates.log")
+        apply.set_sensitive(True); status.set_text("Hat nicht geklappt: " + (reason[-1] if reason else "unbekannt"))
 def start_check(*_):
     status.set_text("Suche nach Updates …"); run("check", checked)
 def start_apply(*_):

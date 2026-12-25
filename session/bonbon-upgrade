@@ -3,9 +3,17 @@
 set -e
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
 case $1 in
-check) apt-get update ;;
+check)
+  # Laeuft gerade ein anderes Update (auch die automatische Suche), kurz warten
+  for i in $(seq 60); do
+    if out=$(apt-get update 2>&1); then echo "$out"; exit 0; fi
+    echo "$out"
+    echo "$out" | grep -qi "lock" || exit 1
+    echo "PHASE Warte, ein anderes Update läuft noch"; sleep 10
+  done
+  exit 1 ;;
 apply)
-  apt-get -o APT::Status-Fd=1 -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs -y
+  apt-get -o DPkg::Lock::Timeout=600 -o APT::Status-Fd=1 -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs -y
   apt-get clean
   # Systemupdates duerfen den Namen nicht zuruecksetzen
   sed -i 's/^ID=.*/ID=bonbon/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon"/' /usr/lib/os-release
