@@ -17,8 +17,8 @@ if [ -n "$main" ]; then
   if [ -f $R/etc/sudoers.d/00-admin ]; then run gpasswd -a "$main" bonbonadmin >/dev/null; fi
 fi
 cat > $R/etc/sudoers.d/bonbon-helpers <<S
-%bonbonuser ALL=(root) NOPASSWD: /usr/local/bin/bonbon-pkg, /usr/local/bin/bonbon-update, /usr/local/bin/bonbon-upgrade
 %bonbonadmin ALL=(ALL:ALL) ALL
+%bonbonuser ALL=(root) NOPASSWD: /usr/local/bin/bonbon-pkg, /usr/local/bin/bonbon-update, /usr/local/bin/bonbon-upgrade
 S
 chmod 440 $R/etc/sudoers.d/bonbon-helpers
 rm -f $R/etc/sudoers.d/bonbon-store $R/etc/sudoers.d/bonbon-update $R/etc/sudoers.d/bonbon-upgrade

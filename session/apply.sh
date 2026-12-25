@@ -20,6 +20,7 @@ for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-
 # Anmeldung, Profile, Laufwerke: auf installierten Systemen im Hintergrund,
 # und bei jedem Start erneut, bis es geklappt hat (Internet noetig)
 if [ -z "$R" ]; then
+  rm -f /var/lib/bonbon-system-2   # Rechte bei jedem Update neu schreiben
   cat > /etc/systemd/system/bonbon-system.service <<U
 [Unit]
 Description=Bonbon Systemeinrichtung
