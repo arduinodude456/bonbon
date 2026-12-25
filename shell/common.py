@@ -14,6 +14,9 @@ window.menu { background:#2b2b2e; color:#eee; border:1px solid #555; }
 .menu button:hover { background:#e83e8c; }
 .menu button.sel { background:#4a4a50; border-left:3px solid #e83e8c; }
 .menu entry { background:#3c3c41; color:white; border-color:#555; }
+.dicon { border-radius:12px; padding:4px; color:white; text-shadow:0 1px 3px black; }
+.dicon.sel { background:alpha(#e83e8c,0.55); }
+.band { background:alpha(#e83e8c,0.25); border:1px solid #ff8ac1; }
 window.desktop { background:linear-gradient(135deg,#3a1c4a,#8a2d6b 55%,#f06c9b); }
 .desktop button { color:white; text-shadow:0 1px 3px black; }
 .desktop button:hover { background:alpha(white,0.18); }
@@ -74,7 +77,7 @@ def message(parent, text):
 # ---- Einstellungen auf der Festplatte ----
 import json
 CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settings.json")
-DEFAULTS = {"palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
+DEFAULTS = {"migrated": 0, "palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
     "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
     "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False}
 def load():

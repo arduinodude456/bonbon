@@ -2,6 +2,7 @@
 """Leiste, Startmenü und Desktop"""
 import time, getpass
 from common import *
+from desktop import Desktop
 gi.require_version("Wnck", "3.0")
 from gi.repository import Wnck
 theme()
@@ -15,6 +16,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
     "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
     "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
 OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
+OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")
 SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
 CATS = [("Favoriten","starred"),("Alle","view-app-grid"),("Internet","applications-internet"),("Büro","applications-office"),("Multimedia","applications-multimedia"),
@@ -135,6 +137,15 @@ def refresh(*_):
         right(b, lambda w=w: [("Maximieren", w.maximize), ("Minimieren", w.minimize), ("Schließen", lambda: w.close(Gtk.get_current_event_time()))])
         tasks.add(b)
     tasks.show_all()
+def icon_menu(e, d, i):
+    if len(d.sel) > 1:
+        def remove():
+            save(desktop=[x for x in load()["desktop"] if x not in d.sel]); GLib.idle_add(rebuild)
+        context(e, [("%d Elemente öffnen" % len(d.sel), lambda: [d.items[k][1]() for k in d.sel]), ("Vom Desktop entfernen", remove)])
+    else: context(e, [("Öffnen", d.items[i][1])] + entries_for(i))
+def desk_menu(e, d):
+    context(e, [("Symbole anordnen", d.arrange), ("Alle auswählen", lambda: d.select(d.items)),
+        ("Hintergrund ändern …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Hintergrund"]))])
 def rebuild():
     global tasks, clock
     c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
@@ -144,11 +155,11 @@ def rebuild():
     desk.set_size_request(W, H); desk.resize(W, H); desk.move(0, 0)
     css = "window.desktop { background: url('%s') center / cover; }" % c["wallpaper"].replace("\\", "").replace("'", "\\'") if c["wallpaper"] and os.path.isfile(c["wallpaper"]) else ""
     wall.load_from_data(css.encode())
-    col = Gtk.FlowBox(orientation=1, selection_mode=0, halign=1, valign=1, margin=16, max_children_per_line=max(1, (H-P-40)//100), min_children_per_line=max(1, min(len(c["desktop"])+1, (H-P-40)//100)))
+    items = {}
     for i in (["installer"] if LIVE else []) + c["desktop"]:
-        if i not in all_: continue
-        n, ic, cb, _ = all_[i]; b = button(n, img(ic, 48), cb, vertical=True); b.set_size_request(104, -1); right(b, lambda i=i: entries_for(i)); col.add(b)
-    holder = Gtk.Box(); holder.pack_start(col, False, False, 0); desk.add(holder); desk.show_all()
+        if i in all_:
+            n, ic, cb, _ = all_[i]; items[i] = (n, img(ic, 48), cb)
+    desk.add(Desktop(items, (W, H - P), P if c["panel_top"] else 0, icon_menu, desk_menu)); desk.show_all()
     bar.set_size_request(W, P); bar.resize(W, P); bar.move(0, 0 if c["panel_top"] else H-P)
     row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
     lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, ic_size+2, ic_size+2))
@@ -165,6 +176,8 @@ def rebuild():
         ("Leiste nach %s" % ("unten" if load()["panel_top"] else "oben"), lambda: (save(panel_top=not load()["panel_top"]), GLib.idle_add(rebuild)))])
     bar.add(ev); bar.show_all(); tick(); refresh(); menu.hide()
     return False
+if not load()["migrated"]:   # neue Update-Verwaltung einmalig auf den Desktop legen
+    save(desktop=load()["desktop"] + ["updates"], migrated=1)
 wall = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(scr, wall, 700)
 rebuild()
 for sig in ("window-opened", "window-closed", "active-window-changed"): ws.connect(sig, refresh)
