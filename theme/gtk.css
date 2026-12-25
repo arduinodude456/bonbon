@@ -47,3 +47,6 @@ menu, .menu, .context-menu, window.popup > menu { border-radius: 0; }
 .sidebar row:hover { background: #ffd6ea; }
 .sidebar row:selected { background: @pink; }
 .sidebar row:selected label { color: white; }
+/* Sanfte Uebergaenge */
+button, entry, row, menuitem, switch, switch slider, check, radio, scrollbar slider { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, margin 120ms ease; }
+progressbar progress { transition: all 250ms ease; }
