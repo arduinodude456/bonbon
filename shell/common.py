@@ -15,6 +15,7 @@ window, dialog { font-family:Ubuntu; font-size:11pt; }
 .quick scale { padding:12px 10px; }
 .quick scale slider { border-radius:50%; }
 .quick .tile, .quick .tile:active, .quick .tile:checked { margin:0; border-bottom-width:4px; }
+.desklet { background:transparent; }
 window.panel { background:#2b2b2e; color:#eee; }
 .panel button, .menu button, .desktop button { background:transparent; border:none; color:#eee; margin:0; border-radius:10px; }
 .panel button:hover { background:#45454a; }
@@ -93,7 +94,7 @@ CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settin
 DEFAULTS = {"migrated": 0, "palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
     "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
     "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False,
-    "edge": False, "lang": "de", "night": "off", "brightness": 100, "welcomed": False}
+    "edge": False, "lang": "de", "effect": "off", "dropdown": True, "widgets": ["clock", "weather", "calendar", "news", "system", "notes"], "city": "", "feed": "", "night": "off", "brightness": 100, "welcomed": False}
 def load():
     try:
         with open(FILE) as f: return {**DEFAULTS, **json.load(f)}

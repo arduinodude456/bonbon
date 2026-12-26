@@ -3,6 +3,7 @@
 import shutil, platform, threading, time, grp
 from common import *
 from i18n import tr, LANGS
+from dropdown import WIDGETS, NEWS
 win = window(tr("Einstellungen"), 880, 620); cfg = load()
 def sh(*c, t=20):
     try: return subprocess.run(c, capture_output=True, text=True, timeout=t).stdout.strip()
@@ -246,11 +247,23 @@ p.add(button(tr("Nach Updates suchen"), "system-software-update", update)); p.ad
 p = page(tr("Sprache"))
 choice(p, tr("Sprache"), LANGS, cfg["lang"], lambda v: save(lang=v))
 p.add(label(tr("Wirkt nach dem nächsten Anmelden.")))
+p = page(tr("Effekte"))
+choice(p, tr("Effekte"), [("off", tr("Aus")), ("snow", tr("Schnee")), ("rain", tr("Regen")), ("leaves", tr("Herbstlaub")), ("bubbles", tr("Seifenblasen"))], cfg["effect"], lambda v: save(effect=v))
+p.add(label(tr("Schnee: Fenster schütteln oder mit der Maus wegschieben. Strg halten sammelt einen Schneeball, loslassen wirft ihn. Drei Bälle übereinander werden ein Schneemann.")))
+p.add(label(tr("Regen: Der Mauszeiger ist ein Regenschirm. Seifenblasen zerplatzen bei Berührung. Effekte brauchen Rechenleistung.")))
+p = page("Dropdown")
+p.add(label(tr("Vom oberen Bildschirmrand nach unten ziehen oder dort mit dem Mausrad scrollen. Esc oder ein Klick ins Leere schließt.")))
+switch(p, tr("Dropdown einschalten"), cfg["dropdown"], lambda v: save(dropdown=v))
+for key, title in WIDGETS:
+    switch(p, tr(title), key in cfg["widgets"], lambda v, key=key: save(widgets=[k for k, _ in WIDGETS if (v if k == key else k in load()["widgets"])]))
+for name, key, hint in ((tr("Ort für das Wetter"), "city", "Berlin"), (tr("Adresse der Nachrichten (RSS)"), "feed", NEWS)):
+    entry = Gtk.Entry(text=cfg[key], placeholder_text=hint, width_chars=28); entry.connect("changed", lambda e, key=key: save(**{key: e.get_text()})); row(p, name, entry)
+p.add(label(tr("Wetter kommt von open-meteo.com, der eingetragene Ort wird dorthin gesendet.")))
 # ---- Uebersicht wie bei Mint: Gruppen mit Symbolen, Suche, Zurueck ----
 GROUPS = [
     (tr("Sprache"), [(tr("Sprache"), "preferences-desktop-locale", "language idioma lingvo lingua 语言")]),
     (tr("Erscheinungsbild"), [(tr("Hintergrund"), "preferences-desktop-wallpaper", "bild wallpaper"), (tr("Farben"), "preferences-desktop-theme", "palette design thema"),
-        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps")]),
+        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid", "widgets wetter news uhr kalender")]),
     (tr("Hardware"), [(tr("Bildschirm"), "preferences-desktop-display", "auflösung helligkeit umkehren monitor"), (tr("Ton"), "preferences-desktop-sound", "audio lautstärke mikrofon"),
         (tr("Tastatur"), "preferences-desktop-keyboard", "sprache layout"), (tr("Maus & Touchpad"), "preferences-desktop-mouse", "zeiger scrollen"),
         (tr("Energie"), "preferences-system-power", "akku standby"), (tr("Speicher"), "drive-harddisk", "festplatte papierkorb")]),

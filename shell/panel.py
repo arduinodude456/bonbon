@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Leiste, Startmenü und Desktop"""
 import time, getpass, signal, threading
-import notifications, edge
+import notifications, edge, desklets, dropdown
 from common import *
 from i18n import tr
 from desktop import Desktop
@@ -140,6 +140,7 @@ def tick():
         clock.set_text(time.strftime(f + ("  ·  %d.%m." if c["show_date"] else "")))
     return True
 def refresh(*_):
+    if desklets.busy[0]: return
     for c in tasks.get_children(): c.destroy()
     for w in ws.get_windows():
         if w.is_skip_tasklist(): continue
@@ -151,6 +152,9 @@ def refresh(*_):
         b = button(name if len(name) < 20 else name[:18] + "…", Gtk.Image.new_from_pixbuf(w.get_mini_icon()), click)
         if w == ws.get_active_window(): b.get_style_context().add_class("active")
         right(b, lambda w=w: [(tr("Maximieren"), w.maximize), (tr("Minimieren"), w.minimize), (tr("Schließen"), lambda: w.close(Gtk.get_current_event_time()))])
+        def on_panel(x, y):
+            P = load()["panel_size"]; return y < P if load()["panel_top"] else y > scr.get_height() - P
+        desklets.draggable(b, w, on_panel, refresh)
         tasks.add(b)
     tasks.show_all()
 def icon_menu(e, d, i):
@@ -249,8 +253,14 @@ def quick(box):
     foot.add(button(tr("Bildschirmfoto"), "applets-screenshooter", shot, 18))
     foot.add(button(tr("Einstellungen"), "preferences-system", lambda: (close_popup(), app("settings")), 18))
     for b in foot.get_children(): b.get_child().set_halign(Gtk.Align.CENTER)
+effect = [None, None]   # laufender Effekt, Prozess
+def sync_effects(kind):
+    if kind == effect[0] and (effect[1] is None or effect[1].poll() is None): return
+    if effect[1]: effect[1].terminate()
+    effect[:] = [kind, subprocess.Popen([sys.executable, os.path.join(BASE, "shell", "effects.py"), kind]) if kind != "off" else None]
 def rebuild():
     global tasks, clock
+    sync_effects(load()["effect"])
     c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
     for o in (bar, desk):
         for ch in o.get_children(): ch.destroy()
@@ -262,7 +272,7 @@ def rebuild():
     for i in (["installer"] if LIVE else []) + c["desktop"]:
         if i in all_:
             n, ic, cb, _ = all_[i]; items[i] = (n, img(ic, 48), cb)
-    desk.add(Desktop(items, (W, H - P), P if c["panel_top"] else 0, icon_menu, desk_menu)); desk.show_all()
+    d = Desktop(items, (W, H - P), P if c["panel_top"] else 0, icon_menu, desk_menu); desk.add(d); desk.show_all(); desklets.attach(d.fixed)
     bar.set_size_request(W, P); bar.resize(W, P); bar.move(0, 0 if c["panel_top"] else H-P)
     row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
     lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, ic_size+2, ic_size+2))
@@ -289,6 +299,8 @@ if load()["migrated"] < 3:
     save(desktop=load()["desktop"] + ["intranet"], migrated=3)
 wall = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(scr, wall, 700)
 rebuild()
+drop = dropdown.Drop()
+ws.connect("window-closed", desklets.forget)
 for sig in ("window-opened", "window-closed", "active-window-changed"): ws.connect(sig, refresh)
 os.makedirs(CONF, exist_ok=True)
 mon = Gio.File.new_for_path(CONF).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)

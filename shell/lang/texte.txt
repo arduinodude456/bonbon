@@ -186,3 +186,25 @@ Willkommen bei Bonbon|Welcome to Bonbon|Bienvenido a Bonbon|Bonvenon al Bonbon|�
 Farbe|Colour|Color|Koloro|颜色|Color
 Los geht's|Let's go|Empezar|Ek!|开始使用|Eamus
 Wirkt nach dem nächsten Anmelden.|Takes effect after you log in again.|Se aplica al volver a iniciar sesión.|Efikos post la sekva ensaluto.|重新登录后生效。|Post proximum introitum valebit.
+Effekte|Effects|Efectos|Efektoj|特效|Effectus
+Schnee|Snow|Nieve|Neĝo|雪|Nix
+Regen|Rain|Lluvia|Pluvo|雨|Pluvia
+Herbstlaub|Autumn leaves|Hojas de otoño|Aŭtunaj folioj|落叶|Folia autumnalia
+Seifenblasen|Soap bubbles|Pompas de jabón|Sapvezikoj|肥皂泡|Bullae
+Schnee: Fenster schütteln oder mit der Maus wegschieben. Strg halten sammelt einen Schneeball, loslassen wirft ihn. Drei Bälle übereinander werden ein Schneemann.|Snow: shake windows or push it away with the mouse. Hold Ctrl to gather a snowball, release to throw it. Three balls on top of each other make a snowman.|Nieve: sacude las ventanas o apártala con el ratón. Mantén Ctrl para formar una bola y suelta para lanzarla. Tres bolas apiladas forman un muñeco de nieve.|Neĝo: skuu fenestrojn aŭ forpuŝu ĝin per la muso. Tenu Stir por kolekti neĝbulon, lasu por ĵeti. Tri buloj unu sur la alia fariĝas neĝviro.|雪：摇动窗口或用鼠标推开。按住 Ctrl 收集雪球，松开即可扔出。三个雪球叠起来就是雪人。|Nix: fenestras quate vel mure remove. Ctrl tene ut pilam colligas, dimitte ut iacias. Tres pilae homunculum niveum faciunt.
+Regen: Der Mauszeiger ist ein Regenschirm. Seifenblasen zerplatzen bei Berührung. Effekte brauchen Rechenleistung.|Rain: the pointer is an umbrella. Bubbles pop when touched. Effects use processing power.|Lluvia: el puntero es un paraguas. Las pompas estallan al tocarlas. Los efectos consumen recursos.|Pluvo: la montrilo estas ombrelo. Vezikoj krevas ĉe tuŝo. Efektoj bezonas komputpovon.|雨：鼠标指针是一把伞。肥皂泡一碰就破。特效会占用性能。|Pluvia: index umbella est. Bullae tactu rumpuntur. Effectus vires computatri consumunt.
+Uhr|Clock|Reloj|Horloĝo|时钟|Horologium
+Wetter|Weather|Tiempo|Vetero|天气|Tempestas
+Nachrichten|News|Noticias|Novaĵoj|新闻|Nuntii
+Notizen|Notes|Notas|Notoj|笔记|Notae
+Prozessor|Processor|Procesador|Procesoro|处理器|Processorium
+Arbeitsspeicher|Memory|Memoria|Memoro|内存|Memoria operandi
+Lädt …|Loading …|Cargando …|Ŝargado …|加载中…|Onerans …
+Keine Daten. Internet und Ort prüfen.|No data. Check internet and place.|Sin datos. Revisa internet y el lugar.|Neniuj datumoj. Kontrolu reton kaj lokon.|无数据，请检查网络和地点。|Nulla data. Rete et locum inspice.
+Keine Daten. Internet prüfen.|No data. Check the internet.|Sin datos. Revisa internet.|Neniuj datumoj. Kontrolu la reton.|无数据，请检查网络。|Nulla data. Rete inspice.
+Trage deinen Ort unter Einstellungen → Dropdown ein.|Enter your place under Settings → Dropdown.|Indica tu lugar en Ajustes → Dropdown.|Enigu vian lokon en Agordoj → Dropdown.|请在“设置 → Dropdown”中填写地点。|Locum tuum in Optionibus → Dropdown scribe.
+Dropdown einschalten|Enable dropdown|Activar dropdown|Ŝalti dropdown|启用下拉面板|Dropdown accendere
+Ort für das Wetter|Place for weather|Lugar para el tiempo|Loko por vetero|天气地点|Locus tempestatis
+Adresse der Nachrichten (RSS)|News address (RSS)|Dirección de noticias (RSS)|Adreso de novaĵoj (RSS)|新闻地址 (RSS)|Inscriptio nuntiorum (RSS)
+Vom oberen Bildschirmrand nach unten ziehen oder dort mit dem Mausrad scrollen. Esc oder ein Klick ins Leere schließt.|Drag down from the top edge or scroll there. Esc or a click on empty space closes it.|Arrastra desde el borde superior o usa la rueda allí. Esc o un clic en vacío lo cierra.|Trenu malsupren de la supra rando aŭ rulumu tie. Esc aŭ klako en malplenon fermas.|从屏幕顶部向下拖动或在那里滚动。按 Esc 或点击空白处关闭。|A margine summo deorsum trahe vel ibi volve. Esc vel pressus in vacuum claudit.
+Wetter kommt von open-meteo.com, der eingetragene Ort wird dorthin gesendet.|Weather comes from open-meteo.com; your place is sent there.|El tiempo viene de open-meteo.com; el lugar se envía allí.|Vetero venas de open-meteo.com; la loko estas sendata tien.|天气来自 open-meteo.com，填写的地点会发送到该网站。|Tempestas ab open-meteo.com venit; locus illuc mittitur.
