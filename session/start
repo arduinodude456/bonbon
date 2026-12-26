@@ -4,7 +4,7 @@ gsettings set org.gnome.desktop.wm.preferences button-layout ":" 2>/dev/null
 bonbon-invert
 xsetroot -cursor_name left_ptr
 /usr/bin/python3 -c "import sys; sys.path.insert(0, '/opt/bonbon/shell'); import common; common.apply_input(); common.apply_screen()"
-dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY GTK_THEME XCURSOR_THEME XCURSOR_SIZE XDG_CURRENT_DESKTOP XDG_DATA_DIRS
 pipewire & (sleep 1; wireplumber) & (sleep 1; pipewire-pulse) &
 picom --config /opt/bonbon/session/picom.conf &
 /usr/bin/python3 /opt/bonbon/shell/panel.py &

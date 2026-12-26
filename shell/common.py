@@ -6,6 +6,7 @@ LOGO = os.path.join(BASE, "assets", "bonbon.svg")
 CSS = b"""
 window, dialog { font-family:Ubuntu; font-size:11pt; }
 .card { background:white; border:2px solid #f3c4da; border-radius:18px; padding:10px 14px; }
+.category { background:transparent; border-color:transparent; padding:8px 4px; }
 .quick .tile { padding:10px 4px 8px; }
 .quick .tile:checked, .quick .tile.on { background:#e83e8c; border-color:#b9246a; color:white; }
 .quick .tile:hover:checked, .quick .tile.on:hover { background:#d6337d; }
@@ -59,6 +60,8 @@ def set_palette(name):
     with open(os.path.join(BASE, "theme", "gtk.css")) as f: base = f.read()
     d = os.path.expanduser("~/.themes/Bonbon/gtk-3.0"); os.makedirs(d, exist_ok=True)
     with open(d + "/gtk.css", "w") as f: f.write(recolor(base, name))
+    d4 = os.path.expanduser("~/.themes/Bonbon/gtk-4.0"); os.makedirs(d4, exist_ok=True)
+    with open(d4 + "/gtk.css", "w") as f: f.write('@import url("resource:///org/gtk/libgtk/theme/Default/Default-light.css");\n' + recolor(base, name))
     os.makedirs(CONF, exist_ok=True)
     with open(CONF + "/accent", "w") as f: f.write(recolor("#e83e8c", name))
     save(palette=name); colors()

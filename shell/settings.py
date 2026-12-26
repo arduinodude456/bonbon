@@ -2,7 +2,7 @@
 """Bonbon Einstellungen"""
 import shutil, platform, threading, time, grp
 from common import *
-win = window("Einstellungen", 820, 540); cfg = load()
+win = window("Einstellungen", 880, 620); cfg = load()
 def sh(*c, t=20):
     try: return subprocess.run(c, capture_output=True, text=True, timeout=t).stdout.strip()
     except Exception: return ""
@@ -13,9 +13,9 @@ def background(work, done):
     def f():
         r = work(); GLib.idle_add(lambda: done(r) and False)
     threading.Thread(target=f, daemon=True).start()
-stack = Gtk.Stack(); side = Gtk.StackSidebar(stack=stack); side.set_size_request(190, -1)
+stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
 def page(name):
-    b = Gtk.Box(orientation=1, spacing=10, margin=20); s = Gtk.ScrolledWindow(); s.add(b); stack.add_titled(s, name, name)
+    b = Gtk.Box(orientation=1, spacing=10, margin=20); b.set_halign(Gtk.Align.CENTER); b.set_size_request(600, -1); s = Gtk.ScrolledWindow(); s.add(b); stack.add_titled(s, name, name)
     l = Gtk.Label(xalign=0); l.set_markup("<big><b>%s</b></big>" % GLib.markup_escape_text(name)); b.add(l); return b
 def row(p, text, w):
     r = Gtk.Box(spacing=20); r.get_style_context().add_class("card"); r.pack_start(Gtk.Label(label=text, xalign=0), True, True, 0); w.set_valign(3); r.add(w); p.add(r); return w
@@ -241,6 +241,48 @@ def update():
     ust.set_text("Lade Update (nur wenige KB) …")
     background(lambda: ok("sudo", "-n", "/usr/local/bin/bonbon-update", t=300), lambda r: ust.set_text("Fertig! Wirkt nach einem Neustart." if r else "Hat nicht geklappt. Internet verbunden?"))
 p.add(button("Nach Updates suchen", "system-software-update", update)); p.add(ust)
-root = Gtk.Box(); root.add(side); root.pack_start(stack, True, True, 0); win.add(root); win.show_all()
-if len(sys.argv) > 1: stack.set_visible_child_name(sys.argv[1])
+# ---- Uebersicht wie bei Mint: Gruppen mit Symbolen, Suche, Zurueck ----
+GROUPS = [
+    ("Erscheinungsbild", [("Hintergrund", "preferences-desktop-wallpaper", "bild wallpaper"), ("Farben", "preferences-desktop-theme", "palette design thema"),
+        ("Leiste", "preferences-desktop", "panel menü uhr apps")]),
+    ("Hardware", [("Bildschirm", "preferences-desktop-display", "auflösung helligkeit umkehren monitor"), ("Ton", "preferences-desktop-sound", "audio lautstärke mikrofon"),
+        ("Tastatur", "preferences-desktop-keyboard", "sprache layout"), ("Maus & Touchpad", "preferences-desktop-mouse", "zeiger scrollen"),
+        ("Energie", "preferences-system-power", "akku standby"), ("Speicher", "drive-harddisk", "festplatte papierkorb")]),
+    ("Netzwerk", [("WLAN", "preferences-system-network", "wifi internet"), ("Bluetooth", "preferences-system-bluetooth", "kopfhörer koppeln")]),
+    ("System", [("Benutzer", "system-users", "konto passwort admin"), ("Datum & Uhrzeit", "preferences-system-time", "zeitzone"),
+        ("Info", "help-about", "version update")])]
+home = Gtk.Box(orientation=1, spacing=14, margin=18); overview = Gtk.ScrolledWindow(); overview.add(home); stack.add_named(overview, "home")
+groups = []
+for heading, entries in GROUPS:
+    sec = Gtk.Box(orientation=1, spacing=6); sec.get_style_context().add_class("card")
+    l = Gtk.Label(xalign=0); l.set_markup("<b>%s</b>" % heading); sec.add(l)
+    flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=4, max_children_per_line=6, column_spacing=4, row_spacing=4)
+    items = []
+    for name, ic, words in entries:
+        b = button(name, ic, lambda n=name: go(n), 48, vertical=True); b.get_style_context().add_class("category")
+        flow.add(b); items.append((b.get_parent(), (name + " " + words).lower()))
+    sec.add(flow); home.add(sec); groups.append((sec, items))
+none = label("Nichts gefunden."); home.add(none)
+back = button("Alle Einstellungen", "go-previous-symbolic", lambda: go("home"), 16)
+search = Gtk.SearchEntry(placeholder_text="Einstellungen suchen …", width_chars=26)
+top = Gtk.Box(spacing=8, margin=10); top.pack_start(back, False, False, 0); top.pack_end(search, False, False, 0)
+def go(name):
+    stack.set_visible_child_name(name); back.set_visible(name != "home"); search.set_visible(name == "home")
+    win.set_title("Einstellungen" if name == "home" else name)
+    if name == "home": search.set_text(""); search.grab_focus()
+def find(*_):
+    q = search.get_text().lower().strip(); found = []
+    for sec, items in groups:
+        hits = [c for c, words in items if q in words]
+        for c, words in items: c.set_visible(q in words)
+        sec.set_visible(bool(hits)); found += hits
+    none.set_visible(not found); return found
+def first(*_):
+    hits = find()
+    if hits and search.get_text(): hits[0].get_child().clicked()
+def key(_, e):
+    if e.keyval == Gdk.KEY_Escape and stack.get_visible_child_name() != "home": go("home"); return True
+search.connect("search-changed", find); search.connect("activate", first); win.connect("key-press-event", key)
+root = Gtk.Box(orientation=1); root.add(top); root.add(Gtk.Separator()); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); none.hide()
+go(sys.argv[1] if len(sys.argv) > 1 and stack.get_child_by_name(sys.argv[1]) else "home")
 Gtk.main()
