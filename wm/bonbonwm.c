@@ -87,7 +87,7 @@ static void manage(Window w){
 static void unmanage(C *k,int gone){ Window w=k->win; if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame);
   int was=active==w; *k=c[--n]; list(); if(was){ active=None; focustop(); } }
 /* ---- Tastenkuerzel ---- */
-static KeyCode k_super[2], k_tab, k_esc, k_print;
+static KeyCode k_super[2], k_tab, k_esc, k_print, k_g;
 static Window sw_list[MAXC]; static int sw_n, sw_i, switching, super_alone;
 static void spawn(const char *a,const char *b,const char *c3,const char *e){ if(!fork()){ close(ConnectionNumber(d)); execlp(a,a,b,c3,e,(char*)0); _exit(1); } }
 static void grab(KeyCode k,unsigned mod){ unsigned extra[4]={0,LockMask,Mod2Mask,LockMask|Mod2Mask}; if(!k) return;
@@ -96,7 +96,10 @@ static void keys(void){ signal(SIGCHLD,SIG_IGN);
   k_super[0]=XKeysymToKeycode(d,XK_Super_L); k_super[1]=XKeysymToKeycode(d,XK_Super_R);
   k_tab=XKeysymToKeycode(d,XK_Tab); k_esc=XKeysymToKeycode(d,XK_Escape); k_print=XKeysymToKeycode(d,XK_Print);
   grab(k_super[0],0); grab(k_super[1],0); grab(k_tab,Mod1Mask); grab(k_tab,Mod1Mask|ShiftMask);
-  grab(k_esc,ControlMask|ShiftMask); grab(k_print,0); grab(k_print,ShiftMask); }
+  grab(k_esc,ControlMask|ShiftMask); grab(k_print,0); grab(k_print,ShiftMask);
+  k_g=XKeysymToKeycode(d,XK_g); grab(k_g,ControlMask|Mod1Mask); grab(k_g,ControlMask|Mod1Mask|Mod5Mask); }
+/* beide Alt-Tasten gedrueckt? (evdev: 64 = links, 108 = rechts bzw. AltGr) */
+static int bothalt(void){ char m[32]; XQueryKeymap(d,m); return (m[64/8]&(1<<(64%8)))&&(m[108/8]&(1<<(108%8))); }
 static void alttab(int back){
   if(!switching){ Window r,p,*l; unsigned int num; sw_n=0;
     if(XQueryTree(d,root,&r,&p,&l,&num)){ for(int i=(int)num-1;i>=0;i--){ C *k=find(l[i]); if(k&&k->frame==l[i]&&!k->min) sw_list[sw_n++]=k->win; } if(l) XFree(l); }
@@ -108,6 +111,7 @@ static void keypress(XKeyEvent *q){
   super_alone=0;
   if(q->keycode==k_tab&&(q->state&Mod1Mask)) alttab(q->state&ShiftMask);
   else if(q->keycode==k_esc&&(q->state&ControlMask)&&(q->state&ShiftMask)) spawn("/usr/bin/python3","/opt/bonbon/shell/tasks.py",0,0);
+  else if(q->keycode==k_g&&(q->state&ControlMask)&&bothalt()) spawn("/usr/bin/python3","/opt/bonbon/shell/egg.py",0,0);
   else if(q->keycode==k_print) spawn("/usr/bin/python3","/opt/bonbon/shell/screenshot.py",q->state&ShiftMask?"area":"full",0); }
 static void keyrelease(XKeyEvent *q){
   if((q->keycode==k_super[0]||q->keycode==k_super[1])&&super_alone){ super_alone=0; spawn("pkill","-USR1","-f","shell/panel[.]py"); }
