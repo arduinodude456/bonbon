@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Leiste, Startmenü und Desktop"""
 import time, getpass, signal, threading
-import notifications
+import notifications, edge
 from common import *
 from desktop import Desktop
 gi.require_version("Wnck", "3.0")
@@ -37,7 +37,8 @@ def apps():
         cats = (a.get_categories() or "").split(";") if hasattr(a, "get_categories") else []
         cat = next((MAP[c] for c in cats if c in MAP), "Zubehör")
         out[i] = (a.get_display_name(), a.get_icon(), lambda a=a: a.launch([], None), cat)
-    return out
+    def tracked(i, cb): return lambda: (edge.used(i), cb())
+    return {i: (n, ic, tracked(i, cb), cat) for i, (n, ic, cb, cat) in out.items()}
 def img(ic, size):
     if isinstance(ic, str): return icon(ic, size)
     i = Gtk.Image.new_from_gicon(ic, 5) if ic else icon("application-x-executable"); i.set_pixel_size(size); return i
@@ -312,6 +313,7 @@ def super_key():
     close_popup(); toggle(); return True
 GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, super_key)
 notifications.start()
+edge.start(apps, img, slider, output, ws)
 def check_updates():
     def work():
         n = sum("/" in l for l in output_long("apt", "list", "--upgradable").splitlines())

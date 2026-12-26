@@ -69,6 +69,7 @@ choice(p, "Position", [(0, "Unten"), (1, "Oben")], int(cfg["panel_top"]), lambda
 choice(p, "Größe", [(36, "Klein"), (44, "Normal"), (56, "Groß")], cfg["panel_size"], lambda v: save(panel_size=int(v)))
 switch(p, "Text „Menü“ anzeigen", cfg["menu_label"], lambda v: save(menu_label=v))
 switch(p, "Datum anzeigen", cfg["show_date"], lambda v: save(show_date=v))
+switch(p, "Randleiste rechts", cfg["edge"], lambda v: save(edge=v))
 switch(p, "Sekunden anzeigen", cfg["clock_seconds"], lambda v: save(clock_seconds=v))
 p.add(label("Angeheftete Apps (weitere: Rechtsklick auf eine App im Menü)"))
 pins = Gtk.Box(orientation=1, spacing=4); p.add(pins)
