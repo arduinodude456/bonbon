@@ -179,6 +179,12 @@ def show(found):
     global shown
     sig = [(str(m.get("id")), m.get("readAt")) for m in found]
     if sig == shown: return
+    if shown is not None and not win.is_active():
+        old = {i for i, _ in shown}
+        for m in found:
+            fremd = m.get("senderDeviceId") != me.get("id") if chat else m.get("authorName") != me.get("name")
+            if str(m.get("id")) not in old and fremd:
+                notify("DChat: %s" % m.get("authorName", "?"), (m.get("body") or "Bild").replace(STICKER, "")[:120], "internet-chat")
     shown = sig
     for c in messages.get_children(): c.destroy()
     limit = datetime.datetime.now().astimezone() - datetime.timedelta(days=3)   # wie im Lua-Programm

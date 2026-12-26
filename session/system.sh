@@ -4,7 +4,7 @@
 set -e
 R=${1:-}
 run(){ if [ -n "$R" ]; then chroot $R env DEBIAN_FRONTEND=noninteractive "$@"; else env DEBIAN_FRONTEND=noninteractive "$@"; fi; }
-PKGS="lightdm gir1.2-lightdm-1 udisks2 gvfs-daemons gvfs-backends ntfs-3g gir1.2-vte-2.91 systemd-timesyncd"
+PKGS="lightdm gir1.2-lightdm-1 udisks2 gvfs-daemons gvfs-backends ntfs-3g gir1.2-vte-2.91 systemd-timesyncd python3-gi-cairo x11-xserver-utils"
 if ! run dpkg -s $PKGS >/dev/null 2>&1; then
   run apt-get -o DPkg::Lock::Timeout=600 update
   run apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $PKGS

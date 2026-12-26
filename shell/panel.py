@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Leiste, Startmenü und Desktop"""
-import time, getpass
+import time, getpass, signal, threading
+import notifications
 from common import *
 from desktop import Desktop
 gi.require_version("Wnck", "3.0")
@@ -18,6 +19,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
 OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),"Internet")
 OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
 OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
+OWN["tasks"] = ("Task-Manager","utilities-system-monitor",lambda: app("tasks"),"System")
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")
 SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
 CATS = [("Favoriten","starred"),("Alle","view-app-grid"),("Internet","applications-internet"),("Büro","applications-office"),("Multimedia","applications-multimedia"),
@@ -108,8 +110,11 @@ search.connect("activate", first)
 def place_menu():
     c = load(); H = scr.get_height(); P = c["panel_size"]
     h = min(520, H - P - 12); menu.set_size_request(520, h); menu.resize(520, h); menu.move(6, P+4 if c["panel_top"] else H-P-h-4)
+closed_at = [0.0]
+menu.connect("hide", lambda *_: closed_at.__setitem__(0, time.monotonic()))
 def toggle():
     if menu.get_visible(): menu.hide(); return
+    if time.monotonic() - closed_at[0] < 0.3: return    # gerade erst durch denselben Klick geschlossen
     place_menu(); search.set_text(""); menu.show_all(); pick("Favoriten"); menu.present(); search.grab_focus()
 menu.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (menu.hide() or True))
 def lost(*_):
@@ -119,7 +124,12 @@ def lost(*_):
 menu.connect("focus-out-event", lost)
 # ---- Leiste und Desktop ----
 ws = Wnck.Screen.get_default(); tasks = None; clock = None
+night_state = [None]
 def tick():
+    c = load(); state_now = is_night(c)
+    if state_now != night_state[0]:
+        if night_state[0] is not None: apply_screen(c)
+        night_state[0] = state_now
     if clock:
         c = load(); f = "%H:%M:%S" if c["clock_seconds"] else "%H:%M"
         clock.set_text(time.strftime(f + ("  ·  %d.%m." if c["show_date"] else "")))
@@ -147,6 +157,62 @@ def icon_menu(e, d, i):
 def desk_menu(e, d):
     context(e, [("Symbole anordnen", d.arrange), ("Alle auswählen", lambda: d.select(d.items)),
         ("Hintergrund ändern …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Hintergrund"]))])
+# ---- Kalender und Schnellregler ----
+pop = {"win": None, "name": "", "closed": 0.0}
+def close_popup(*_):
+    if pop["win"] and not menu.holding:
+        pop["win"].destroy(); pop["win"] = None; pop["closed"] = time.monotonic()
+def popup(name, build):
+    same = pop["name"] == name
+    if pop["win"]:
+        close_popup()
+        if same: return
+    elif same and time.monotonic() - pop["closed"] < 0.3: return
+    w = win("calendar", Gdk.WindowTypeHint.POPUP_MENU); w.set_keep_above(True)
+    box = Gtk.Box(orientation=1, spacing=8, margin=12); build(box); w.add(box)
+    w.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (close_popup() or True))
+    w.connect("focus-out-event", close_popup)
+    box.show_all(); size = w.get_preferred_size()[1]; P = load()["panel_size"]
+    cw, ch = max(size.width, 300), size.height
+    w.set_size_request(cw, ch); w.move(scr.get_width() - cw - 6, P + 4 if load()["panel_top"] else scr.get_height() - P - ch - 4)
+    pop["win"] = w; pop["name"] = name; w.show_all(); w.present()
+def calendar(box):
+    box.add(Gtk.Label(label=time.strftime("%A, %d. %B %Y"))); box.add(Gtk.Calendar())
+def output(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired): return ""
+def line(box, text, w):
+    r = Gtk.Box(spacing=12); r.add(Gtk.Label(label=text, xalign=0)); w.set_valign(Gtk.Align.CENTER); r.pack_end(w, False, False, 0); box.add(r)
+def scale(box, text, lo, value, cb):
+    s = Gtk.Scale.new_with_range(0, lo, 100, 5); s.set_value(value); s.set_size_request(200, -1)
+    s.connect("value-changed", lambda s: cb(int(s.get_value()))); line(box, text, s)
+def switch(box, text, on, cb):
+    s = Gtk.Switch(active=on); s.connect("notify::active", lambda s, _: cb(s.get_active())); line(box, text, s)
+def quick(box):
+    v = output("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@").split()
+    if len(v) > 1:
+        scale(box, "Lautstärke", 0, round(float(v[1]) * 100), lambda x: output("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % x))
+        switch(box, "Stumm", "[MUTED]" in v, lambda x: output("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if x else "0"))
+    else: box.add(Gtk.Label(label="Kein Lautsprecher gefunden"))
+    hw = output("brightnessctl", "-m").split(",")
+    if len(hw) > 3 and hw[1] == "backlight":
+        scale(box, "Helligkeit", 5, int(hw[3].rstrip("%")), lambda x: output("brightnessctl", "set", "%d%%" % x))
+    else:   # PC-Monitor: per Farbkurve abdunkeln
+        def dim(x): save(brightness=x); apply_screen()
+        scale(box, "Helligkeit", 30, load()["brightness"], dim)
+    radio = output("nmcli", "radio", "wifi")
+    if radio: switch(box, "WLAN", radio == "enabled", lambda x: output("nmcli", "radio", "wifi", "on" if x else "off"))
+    night = Gtk.ComboBoxText()
+    for i, t in (("off", "Aus"), ("on", "An"), ("auto", "Abends (20–7 Uhr)")): night.append(i, t)
+    night.set_active_id(load()["night"])
+    def set_night(c): save(night=c.get_active_id()); apply_screen()
+    night.connect("changed", set_night)
+    # Solange die Auswahlliste offen ist, darf das Fenster nicht schliessen
+    night.connect("notify::popup-shown", lambda c, _: setattr(menu, "holding", c.get_property("popup-shown")))
+    line(box, "Nachtlicht", night)
+    def shot(): close_popup(); GLib.timeout_add(300, lambda: run([sys.executable, os.path.join(BASE, "shell", "screenshot.py"), "area"]))
+    box.add(button("Bildschirmfoto", "applets-screenshooter", shot, 20))
+    box.add(button("Alle Einstellungen", "preferences-system", lambda: (close_popup(), app("settings")), 20))
 def rebuild():
     global tasks, clock
     c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
@@ -171,9 +237,11 @@ def rebuild():
         right(b, lambda i=i: [("Nach links", lambda: move(i, -1)), ("Nach rechts", lambda: move(i, 1))] + entries_for(i)); row.add(b)
     row.add(Gtk.Separator(orientation=1, margin=8))
     tasks = Gtk.Box(spacing=3); row.pack_start(tasks, True, True, 0)
-    clock = Gtk.Label(); row.pack_end(clock, False, False, 0)
+    clock = Gtk.Label(); cb = Gtk.Button(); cb.add(clock); cb.set_tooltip_text("Kalender")
+    cb.connect("clicked", lambda *_: popup("calendar", calendar)); row.pack_end(cb, False, False, 0)
+    qb = button("", "audio-volume-high", lambda: popup("quick", quick), 20); qb.set_tooltip_text("Schnellregler"); row.pack_end(qb, False, False, 0)
     ev = Gtk.EventBox(); ev.add(row)
-    right(ev, lambda: [("Leiste bearbeiten …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
+    right(ev, lambda: [("Task-Manager", lambda: app("tasks")), ("Leiste bearbeiten …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
         ("Leiste nach %s" % ("unten" if load()["panel_top"] else "oben"), lambda: (save(panel_top=not load()["panel_top"]), GLib.idle_add(rebuild)))])
     bar.add(ev); bar.show_all(); tick(); refresh(); menu.hide()
     return False
@@ -202,4 +270,18 @@ def plugged(_, v):
 drives.connect("volume-added", plugged)
 scr.connect("size-changed", lambda *_: rebuild())
 GLib.timeout_add_seconds(1, tick)
+def super_key():
+    close_popup(); toggle(); return True
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, super_key)
+notifications.start()
+def check_updates():
+    def work():
+        n = sum("/" in l for l in output_long("apt", "list", "--upgradable").splitlines())
+        if n: GLib.idle_add(lambda: notify("Updates verfügbar", "%d Pakete – in der Update-Verwaltung installieren." % n, "system-software-update"))
+    threading.Thread(target=work, daemon=True).start()
+def output_long(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=120).stdout
+    except (OSError, subprocess.TimeoutExpired): return ""
+if not LIVE: GLib.timeout_add_seconds(60, check_updates)
+if not load()["welcomed"]: app("welcome")
 Gtk.main()

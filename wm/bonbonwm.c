@@ -4,6 +4,9 @@
 #include <X11/Xutil.h>
 #include <X11/Xft/Xft.h>
 #include <X11/cursorfont.h>
+#include <X11/keysym.h>
+#include <unistd.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -83,6 +86,33 @@ static void manage(Window w){
 }
 static void unmanage(C *k,int gone){ Window w=k->win; if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame);
   int was=active==w; *k=c[--n]; list(); if(was){ active=None; focustop(); } }
+/* ---- Tastenkuerzel ---- */
+static KeyCode k_super[2], k_tab, k_esc, k_print;
+static Window sw_list[MAXC]; static int sw_n, sw_i, switching, super_alone;
+static void spawn(const char *a,const char *b,const char *c3,const char *e){ if(!fork()){ close(ConnectionNumber(d)); execlp(a,a,b,c3,e,(char*)0); _exit(1); } }
+static void grab(KeyCode k,unsigned mod){ unsigned extra[4]={0,LockMask,Mod2Mask,LockMask|Mod2Mask}; if(!k) return;
+  for(int i=0;i<4;i++) XGrabKey(d,k,mod|extra[i],root,True,GrabModeAsync,GrabModeAsync); }
+static void keys(void){ signal(SIGCHLD,SIG_IGN);
+  k_super[0]=XKeysymToKeycode(d,XK_Super_L); k_super[1]=XKeysymToKeycode(d,XK_Super_R);
+  k_tab=XKeysymToKeycode(d,XK_Tab); k_esc=XKeysymToKeycode(d,XK_Escape); k_print=XKeysymToKeycode(d,XK_Print);
+  grab(k_super[0],0); grab(k_super[1],0); grab(k_tab,Mod1Mask); grab(k_tab,Mod1Mask|ShiftMask);
+  grab(k_esc,ControlMask|ShiftMask); grab(k_print,0); grab(k_print,ShiftMask); }
+static void alttab(int back){
+  if(!switching){ Window r,p,*l; unsigned int num; sw_n=0;
+    if(XQueryTree(d,root,&r,&p,&l,&num)){ for(int i=(int)num-1;i>=0;i--){ C *k=find(l[i]); if(k&&k->frame==l[i]&&!k->min) sw_list[sw_n++]=k->win; } if(l) XFree(l); }
+    for(int i=0;i<n;i++) if(c[i].min) sw_list[sw_n++]=c[i].win;
+    if(!sw_n) return; switching=1; sw_i=0; XGrabKeyboard(d,root,True,GrabModeAsync,GrabModeAsync,CurrentTime); }
+  sw_i=(sw_i+(back?sw_n-1:1))%sw_n; C *k=find(sw_list[sw_i]); if(k) focus(k); }
+static void keypress(XKeyEvent *q){
+  if(q->keycode==k_super[0]||q->keycode==k_super[1]){ super_alone=1; return; }
+  super_alone=0;
+  if(q->keycode==k_tab&&(q->state&Mod1Mask)) alttab(q->state&ShiftMask);
+  else if(q->keycode==k_esc&&(q->state&ControlMask)&&(q->state&ShiftMask)) spawn("/usr/bin/python3","/opt/bonbon/shell/tasks.py",0,0);
+  else if(q->keycode==k_print) spawn("/usr/bin/python3","/opt/bonbon/shell/screenshot.py",q->state&ShiftMask?"area":"full",0); }
+static void keyrelease(XKeyEvent *q){
+  if((q->keycode==k_super[0]||q->keycode==k_super[1])&&super_alone){ super_alone=0; spawn("pkill","-USR1","-f","shell/panel[.]py"); }
+  KeySym s=XLookupKeysym(q,0);
+  if(switching&&(s==XK_Alt_L||s==XK_Alt_R||s==XK_Meta_L)){ switching=0; XUngrabKeyboard(d,CurrentTime); } }
 int main(void){
   if(!(d=XOpenDisplay(0))) return 1; XSetErrorHandler(err); root=DefaultRootWindow(d); sw=DisplayWidth(d,0); sh=DisplayHeight(d,0);
   for(int i=0;i<16;i++) A[i]=XInternAtom(d,an[i],False);
@@ -100,9 +130,12 @@ int main(void){
   XChangeProperty(d,check,A[NAME],A[UTF8],8,PropModeReplace,(unsigned char*)"bonbonwm",8);
   XChangeProperty(d,root,A[SUP],XA_ATOM,32,PropModeReplace,(unsigned char*)A,16); list();
   Window r,p,*l; unsigned int num; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(unsigned i=0;i<num;i++){ XWindowAttributes a; if(XGetWindowAttributes(d,l[i],&a)&&a.map_state==IsViewable) manage(l[i]); } if(l) XFree(l); }
+  keys();
   int mode=0,px=0,py=0,z=0,ed=0; C start; XEvent e;
   for(;;){ XNextEvent(d,&e); C *k;
     switch(e.type){
+    case KeyPress: keypress(&e.xkey); break;
+    case KeyRelease: keyrelease(&e.xkey); break;
     case MapRequest: k=find(e.xmaprequest.window); if(k) focus(k); else manage(e.xmaprequest.window); break;
     case ConfigureRequest: { XConfigureRequestEvent *q=&e.xconfigurerequest; k=find(q->window);
       if(k){ if(!k->snap){ if(q->value_mask&CWWidth)k->w=q->width; if(q->value_mask&CWHeight)k->h=q->height; } place(k); }

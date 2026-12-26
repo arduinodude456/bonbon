@@ -27,7 +27,7 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  xserver-xorg xserver-xorg-video-all xserver-xorg-input-libinput xinit x11-xserver-utils x11-xkb-utils xcalib picom \
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \
- python3-gi gir1.2-vte-2.91 gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
+ python3-gi python3-gi-cairo gir1.2-vte-2.91 gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
  lightdm gir1.2-lightdm-1 udisks2 gvfs gvfs-daemons gvfs-backends ntfs-3g xdg-utils shared-mime-info mpv epiphany-browser abiword flatpak xdg-desktop-portal-gtk
 run apt-get clean
 # Bonbon selbst

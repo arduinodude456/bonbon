@@ -77,11 +77,12 @@ def message(parent, text):
     d = Gtk.MessageDialog(transient_for=parent, buttons=Gtk.ButtonsType.OK, text=text); d.run(); d.destroy()
 
 # ---- Einstellungen auf der Festplatte ----
-import json
+import json, time
 CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settings.json")
 DEFAULTS = {"migrated": 0, "palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
     "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
-    "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False}
+    "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False,
+    "night": "off", "brightness": 100, "welcomed": False}
 def load():
     try:
         with open(FILE) as f: return {**DEFAULTS, **json.load(f)}
@@ -103,3 +104,20 @@ def apply_input(c=None):
     for dev in run("xinput", "list", "--id-only").split():
         for prop, val in (("libinput Accel Speed", c["mouse_speed"]), ("libinput Natural Scrolling Enabled", int(c["natural_scroll"])), ("libinput Tapping Enabled", int(c["tap"]))):
             run("xinput", "set-prop", dev, prop, str(val))
+def is_night(c):
+    h = time.localtime().tm_hour
+    return c["night"] == "on" or (c["night"] == "auto" and (h >= 20 or h < 7))
+def apply_screen(c=None):
+    """Helligkeit und Nachtlicht in ~/.config/bonbon/screen schreiben und anwenden"""
+    c = c or load(); b = max(30, min(100, int(c["brightness"])))
+    r, g, bl = (100, 84, 64) if is_night(c) else (100, 100, 100)
+    os.makedirs(CONF, exist_ok=True)
+    with open(CONF + "/screen", "w") as f: f.write("%d %d %d\n" % (r * b // 100, g * b // 100, bl * b // 100))
+    try: subprocess.run(["bonbon-invert"])
+    except OSError: pass
+def notify(title, text="", icon_name="dialog-information"):
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
+            GLib.Variant("(susssasa{sv}i)", ("Bonbon", 0, icon_name, title, text, [], {}, -1)), None, Gio.DBusCallFlags.NONE, 2000, None)
+    except GLib.Error: pass

@@ -1,4 +1,7 @@
 #!/bin/sh
-# Farben umkehren (defekter Bildschirm) - Standard: an
+# Farben umkehren (defekter Bildschirm, Standard: an), danach Helligkeit/Nachtlicht
 xcalib -clear
 [ -e "$HOME/.config/bonbon/no-invert" ] || xcalib -invert -alter
+if read r g b 2>/dev/null < "$HOME/.config/bonbon/screen" && [ "$r $g $b" != "100 100 100" ]; then
+  xcalib -red 1.0 0 "$r" -green 1.0 0 "$g" -blue 1.0 0 "$b" -alter
+fi
