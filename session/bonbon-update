@@ -2,6 +2,10 @@
 # Holt die neueste Bonbon-Oberflaeche (klein) aus dem GitHub-Release
 import io, os, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 URL = "https://github.com/arduinodude456/bonbon/releases/latest/download/bonbon-update.tar.gz"
+try:   # Internet ueber das Intranet-Programm (ESP32), falls es laeuft
+    import socket; socket.create_connection(("127.0.0.1", 8888), 1).close()
+    os.environ["http_proxy"] = os.environ["https_proxy"] = "http://127.0.0.1:8888"
+except OSError: pass
 data = urllib.request.urlopen(URL, timeout=60).read()
 with tempfile.TemporaryDirectory() as t:
     tarfile.open(fileobj=io.BytesIO(data)).extractall(t, filter="data")

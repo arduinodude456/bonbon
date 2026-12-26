@@ -4,7 +4,7 @@
 set -e
 R=${1:-}
 run(){ if [ -n "$R" ]; then chroot $R env DEBIAN_FRONTEND=noninteractive "$@"; else env DEBIAN_FRONTEND=noninteractive "$@"; fi; }
-PKGS="lightdm gir1.2-lightdm-1 udisks2 gvfs-daemons gvfs-backends ntfs-3g gir1.2-vte-2.91 systemd-timesyncd python3-gi-cairo x11-xserver-utils gir1.2-webkit2-4.1 gir1.2-gtksource-4"
+PKGS="lightdm gir1.2-lightdm-1 udisks2 gvfs-daemons gvfs-backends ntfs-3g gir1.2-vte-2.91 systemd-timesyncd python3-gi-cairo x11-xserver-utils gir1.2-webkit2-4.1 gir1.2-gtksource-4 esptool wget kiwix-tools"
 if ! run dpkg -s $PKGS >/dev/null 2>&1; then
   run apt-get -o DPkg::Lock::Timeout=600 update
   run apt-get -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $PKGS
@@ -16,6 +16,8 @@ if [ -n "$main" ]; then
   run gpasswd -a "$main" bonbonuser >/dev/null
   if [ -f $R/etc/sudoers.d/00-admin ]; then run gpasswd -a "$main" bonbonadmin >/dev/null; fi
 fi
+# Zugriff auf den USB-Anschluss des ESP32
+for u in $(run getent group bonbonuser | cut -d: -f4 | tr , ' '); do run gpasswd -a "$u" dialout >/dev/null; done
 cat > $R/etc/sudoers.d/bonbon-helpers <<S
 %bonbonadmin ALL=(ALL:ALL) ALL
 %bonbonuser ALL=(root) NOPASSWD: /usr/local/bin/bonbon-pkg, /usr/local/bin/bonbon-update, /usr/local/bin/bonbon-upgrade

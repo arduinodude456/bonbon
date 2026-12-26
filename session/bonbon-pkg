@@ -2,6 +2,8 @@
 # Root-Helfer des AppStores: nur Pakete aus apps.tsv
 set -e
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+# Internet ueber das Intranet-Programm (ESP32), falls es laeuft
+if (exec 3<>/dev/tcp/127.0.0.1/8888) 2>/dev/null; then export http_proxy=http://127.0.0.1:8888 https_proxy=http://127.0.0.1:8888; fi
 action=$1 kind=$2 pkg=$3
 case $action in install|remove) ;; *) exit 2;; esac
 case $kind in apt|flatpak|claude) ;; *) exit 2;; esac

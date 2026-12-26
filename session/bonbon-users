@@ -14,7 +14,7 @@ case $cmd in
   add)
     id "$name" >/dev/null 2>&1 && { echo "Den Namen gibt es schon"; exit 1; }
     getent group "$name" >/dev/null && { echo "Der Name ist vergeben"; exit 1; }
-    useradd -U -m -s /bin/bash -G bonbonuser,video,audio,netdev,plugdev,bluetooth "$name"
+    useradd -U -m -s /bin/bash -G bonbonuser,video,audio,netdev,plugdev,bluetooth,dialout "$name"
     [ "${3:-0}" = 1 ] && gpasswd -a "$name" bonbonadmin
     setpw ;;
   passwd) profile; setpw ;;

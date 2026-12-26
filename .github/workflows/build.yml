@@ -16,15 +16,24 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libx11-dev libxft-dev debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools
+      - name: ESP32-Firmware bauen
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$RUNNER_TEMP" sh
+          url=https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          "$RUNNER_TEMP/arduino-cli" core update-index --additional-urls $url
+          "$RUNNER_TEMP/arduino-cli" core install esp32:esp32 --additional-urls $url
+          "$RUNNER_TEMP/arduino-cli" compile -b esp32:esp32:esp32 --output-dir "$RUNNER_TEMP/fw" esp32/intranet
+          cp "$RUNNER_TEMP/fw/intranet.ino.merged.bin" esp32/intranet.bin
       - name: Image bauen
         run: |
           echo ${{ github.run_number }} > assets/build
           sudo ./build.sh /mnt/bonbon
       - name: Release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd /mnt/bonbon
           sha256sum bonbon.iso | sudo tee bonbon.iso.sha256
-          sudo tar -czf bonbon-update.tar.gz -C "$GITHUB_WORKSPACE" shell session assets theme wm/bonbonwm
-          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 bonbon-update.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.10 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."
+          sudo tar -czf bonbon-update.tar.gz -C "$GITHUB_WORKSPACE" shell session assets theme wm/bonbonwm esp32
+          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 bonbon-update.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.11 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."

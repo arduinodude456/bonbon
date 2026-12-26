@@ -16,3 +16,5 @@ Schlanke Linux-Distribution (Ubuntu-Basis, ohne Snap) mit eigenem Desktop im Cin
 GitHub Actions baut das Image (`.github/workflows/build.yml`).
 
 - **Webify**: WYSIWYG-Editor für HTML und CSS
+
+- **Intranet**: eigenes WLAN mit eigenen Webseiten über einen ESP32 (USB)
