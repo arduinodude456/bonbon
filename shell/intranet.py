@@ -81,7 +81,7 @@ def flash():
     if not p: return status.set_text("Kein ESP32 gefunden.")
     if not tool or not os.path.exists(FIRMWARE): return status.set_text("esptool oder Firmware fehlt noch. Nach dem Update kurz warten und neu öffnen.")
     if not confirm(win, "Die Intranet-Firmware auf den ESP32 an %s schreiben? Der bisherige Sketch wird überschrieben." % p): return
-    stop(); run_job("Firmware schreiben", [tool, "--chip", "esp32", "-p", p, "-b", "460800", "write_flash", "0x0", FIRMWARE])
+    stop(); run_job("Firmware schreiben", [tool, "--chip", "esp32", "-p", p, "-b", "460800", "--no-stub", "write_flash", "0x0", FIRMWARE])
 line(Gtk.Label(label="ESP32"), ports, button("Suchen", "view-refresh", find_ports, 18), button("Starten", "media-playback-start", start, 18),
      button("Stoppen", "media-playback-stop", stop, 18), button("Firmware aufspielen", "system-software-install", flash, 18))
 root.add(status)
@@ -148,14 +148,17 @@ def run_job(title, cmd, done=None):
     job = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def follow(p=job):
         global job
-        tail = b""
+        tail = b""; log = open("/tmp/intranet.log", "wb")
         while chunk := p.stdout.read1(4096):
+            log.write(chunk); log.flush()
             tail = (tail + chunk)[-600:]
             last = [x for x in tail.replace(b"\r", b"\n").split(b"\n") if x.strip()]
             if last: GLib.idle_add(progress.set_text, "%s: %s" % (title, last[-1].decode(errors="replace")[-90:]))
-        code = p.wait(); job = None
+        code = p.wait(); job = None; log.close()
+        lines = [x.strip() for x in tail.decode(errors="replace").replace("\r", "\n").split("\n") if x.strip()]
+        why = lines[-1][-120:] if lines else ""
         def end():
-            progress.set_text(title + (": fertig" if code in (0, 8) else ": fehlgeschlagen (%d)" % code))
+            progress.set_text(title + (": fertig" if code in (0, 8) else ": fehlgeschlagen (%d) %s" % (code, why)))
             if done and code in (0, 8): done()     # 8 = einzelne Unterseiten fehlten
         GLib.idle_add(end)
     threading.Thread(target=follow, daemon=True).start()
