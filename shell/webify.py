@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Webify - WYSIWYG-Editor fuer HTML und CSS"""
-import os, sys, re, json, shutil, subprocess
+"""Webify - Website-Baukasten und Editor fuer HTML und CSS"""
+import os, sys, re, json, shutil, subprocess, base64
 from urllib.parse import unquote
 from common import *
 try:
@@ -25,63 +25,21 @@ body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;
 </body>
 </html>
 """
-# laeuft nur im Editor, landet nie in der Datei
-HELP = r"""
-document.designMode = 'on';
-window.wfSel = null;
-document.addEventListener('mousedown', e => { window.wfSel = e.target; }, true);
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a,button,input[type=submit]')) e.preventDefault(); }, true);
-document.addEventListener('keyup', () => { let n = getSelection().anchorNode; if (n) window.wfSel = n.nodeType == 1 ? n : n.parentElement; }, true);
-window.wfEl = () => (window.wfSel && window.wfSel.isConnected) ? window.wfSel : document.body;
-window.wfHtml = () => {
-  const root = document.documentElement.cloneNode(true);
-  root.querySelectorAll('[data-webify]').forEach(n => n.remove());
-  root.querySelectorAll('link[data-wfoff]').forEach(n => { n.removeAttribute('data-wfoff'); n.removeAttribute('media'); });
-  let out = '';
-  for (const n of document.childNodes) {
-    if (n.nodeType == 10) out += '<!DOCTYPE ' + n.name + '>\n';
-    else if (n.nodeType == 8) out += '<!--' + n.data + '-->\n';
-    else if (n == document.documentElement) out += root.outerHTML + '\n';
-  }
-  return out;
-};
-"""
-PROPS = [("color", "Textfarbe", "color"), ("background-color", "Hintergrund", "color"), ("font-family", "Schriftart", ["sans-serif", "serif", "monospace", "cursive", "Arial", "Georgia"]),
-    ("font-size", "Schriftgröße", ["12px", "16px", "20px", "24px", "32px", "48px"]), ("text-align", "Ausrichtung", ["left", "center", "right", "justify"]),
-    ("width", "Breite", ["auto", "100%", "50%", "300px"]), ("height", "Höhe", ["auto", "200px"]), ("margin", "Außenabstand", ["0", "10px", "20px", "0 auto"]),
-    ("padding", "Innenabstand", ["0", "10px", "20px"]), ("border", "Rahmen", ["none", "1px solid black", "3px dashed #e83e8c"]),
-    ("border-radius", "Ecken", ["0", "8px", "20px", "50%"]), ("display", "Anzeige", ["block", "inline-block", "flex", "grid", "none"]),
-    ("gap", "Lücke", ["0", "10px", "20px"]), ("justify-content", "Flex-Verteilung", ["flex-start", "center", "space-between", "space-around"])]
-BLOCKS = [("Überschrift", "<h2>Neue Überschrift</h2>"), ("Absatz", "<p>Neuer Text</p>"), ("Liste", "<ul><li>Eintrag</li></ul>"),
-    ("Knopf", "<button>Knopf</button>"), ("Box (div)", "<div><p>Inhalt</p></div>"), ("2 Spalten", '<div style="display: flex; gap: 20px"><div style="flex: 1"><p>Links</p></div><div style="flex: 1"><p>Rechts</p></div></div>'),
-    ("Tabelle", '<table border="1"><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>'), ("Trennlinie", "<hr>"), ("Menüleiste", '<nav><a href="#">Start</a> | <a href="#">Über mich</a> | <a href="#">Kontakt</a></nav>')]
+UI = os.path.join(BASE, "shell", "webify_ui")
 
-win = window("Webify", 1100, 680)
-path = None; html = NEW; saved = NEW; css_key = ""; css = {}; css_saved = {}; baseline = ""; history = []; loading = True
+win = window("Webify", 1240, 760)
+path = None; html = NEW; saved = NEW; css_key = ""; css = {}; css_saved = {}; ready = False; fresh = True
 
-# WebKit wirft Skripte beim Laden ohne JavaScript weg: vorher verstecken, beim Speichern zuruecksetzen
-kept = []
-def protect(t):
-    kept.clear()
-    def keep(s): kept.append(s); return "<!--wf:%d-->" % (len(kept) - 1)
-    t = re.sub(r"(<!--.*?-->)|<script\b.*?</script\s*>", lambda m: m[1] or keep(m[0]), t, flags=re.S | re.I)
-    def tag(m):
-        x = re.sub(r"""(\s)(on[a-z]+\s*=)""", r"\1data-wfx-\2", m[0], flags=re.I)
-        return re.sub(r"""(\s)((?:href|src|action)\s*=\s*["']?\s*javascript:)""", r"\1data-wfx-\2", x, flags=re.I)
-    return re.sub(r"""<[a-zA-Z](?:"[^"]*"|'[^']*'|[^'">])*>""", tag, t)
-def restore(t):
-    t = re.sub(r"<!--wf:(\d+)-->", lambda m: kept[int(m[1])] if int(m[1]) < len(kept) else m[0], t)
-    return t.replace(" data-wfx-", " ")
 def js(code, cb=None):
     def done(v, res):
         try: val = v.run_javascript_finish(res).get_js_value().to_string()
         except GLib.Error as e: print(e.message, file=sys.stderr); return
-        if cb: cb(restore(val))
+        if cb: cb(val)
     view.run_javascript(code, None, done)
 def folder(): return os.path.dirname(path) if path else None
 
 # ---- Stylesheets ----
-STYLE = re.compile(r"(<style[^>]*>)(.*?)(</style>)", re.S | re.I)
+STYLE = re.compile(r"""(<style(?![^>]*\bid=["']wf-)[^>]*>)""" r"(.*?)(</style>)", re.S | re.I)
 def linked():
     out = []
     for tag in re.findall(r"<link\b[^>]*>", html, re.I):
@@ -94,7 +52,6 @@ def get_css():
     if not css_key: m = STYLE.search(html); return m[2].strip("\n") if m else ""
     if css_key not in css:
         with open(css_key, errors="replace") as f: css[css_key] = css_saved[css_key] = f.read()
-        for _, old in history: old.setdefault(css_key, css[css_key])
     return css[css_key]
 def set_css(text):
     global html
@@ -104,31 +61,23 @@ def set_css(text):
     else: html = re.sub(r"(</head>|<body)", lambda m: "<style>\n" + text + "\n</style>\n" + m[1], html, count=1, flags=re.I)
 
 # ---- Ansichten abgleichen ----
+def base_url(): return "file://" + GLib.uri_escape_string(folder(), "/", False) + "/" if path else None
 def load_visual():
-    global loading
-    loading = True
-    view.load_html(protect(html), "file://" + GLib.uri_escape_string(folder(), "/", False) + "/" if path else None)
-def loaded(v, ev):
-    if ev != WebKit2.LoadEvent.FINISHED: return
-    def ready(h):
-        global baseline, loading
-        baseline = h; loading = False
+    global fresh
+    if not ready: return
     live = {href: css[p] for href, p in linked() if p in css and css[p] != css_saved[p]}
-    js(HELP + """for (const [h, t] of Object.entries(%s)) { const l = [...document.querySelectorAll('link')].find(x => x.getAttribute('href') == h);
-        if (l) { l.setAttribute('data-wfoff', ''); l.media = 'not all'; const s = document.createElement('style'); s.setAttribute('data-webify', ''); s.textContent = t; l.after(s); } }
-        wfHtml()""" % json.dumps(live), ready)
+    js("WF.load(%s, %s, %s, %s); ''" % tuple(json.dumps(x) for x in (html, base_url(), live, fresh)))
+    fresh = False
 def sync(then=lambda: None):
     """Aenderungen der sichtbaren Ansicht in die Quelle uebernehmen"""
     name = stack.get_visible_child_name()
     if name == "html": set_html(text_of(hbuf)); then()
     elif name == "css": set_css(text_of(cbuf)); then()
-    elif loading: then()
+    elif not ready: then()
     else:
         def got(h):
-            global html, baseline
-            if h != baseline: html = baseline = h
-            then()
-        js("wfHtml()", got)
+            set_html(h); then()
+        js("WF.get()", got)
 def set_html(t):
     global html
     html = t
@@ -145,16 +94,13 @@ def switched(*_):
     new = stack.get_visible_child_name()
     if new is None or new == current: return
     old, current = current, new
-    def go(): show(new); side.set_visible(new == "visual"); tools.set_sensitive(new == "visual")
-    if old == "html": set_html(text_of(hbuf)); go()
-    elif old == "css": set_css(text_of(cbuf)); go()
-    elif loading: go()
+    if old == "html": set_html(text_of(hbuf)); show(new)
+    elif old == "css": set_css(text_of(cbuf)); show(new)
+    elif not ready: show(new)
     else:
         def got(h):
-            global html, baseline
-            if h != baseline: html = baseline = h
-            go()
-        js("wfHtml()", got)
+            set_html(h); show(new)
+        js("WF.get()", got)
 
 # ---- Datei ----
 def dirty(): return html != saved or any(css[p] != css_saved[p] for p in css)
@@ -197,8 +143,8 @@ def guard(then):
         elif r == 1: save(then)
     sync(go)
 def use(p, text):
-    global path, html, saved, css_key
-    path = p; html = saved = text; css_key = ""; css.clear(); css_saved.clear(); history.clear(); title()
+    global path, html, saved, css_key, fresh
+    path = p; html = saved = text; css_key = ""; css.clear(); css_saved.clear(); fresh = True; title()
     show(current)
 def open_path(p):
     try:
@@ -212,83 +158,50 @@ def open_():
     guard(go)
 def preview(): save(lambda: subprocess.Popen(["xdg-open", path]))
 
-# ---- Bearbeiten ----
-def command(cmd, arg=None):
-    view.grab_focus(); js("document.execCommand(%s, false, %s); ''" % (json.dumps(cmd), json.dumps(arg)))
-def insert(code):
-    js("""(() => { let e = wfEl(); const t = document.createElement('template'); t.innerHTML = %s;
-      const n = t.content.firstChild;
-      if (e == document.body || e == document.documentElement) document.body.append(n);
-      else { while (e.parentElement != document.body && ['LI','TD','TR','TBODY','SPAN','B','I','A','EM','STRONG','U','FONT'].includes(e.tagName)) e = e.parentElement; e.after(n); }
-      window.wfSel = n; n.scrollIntoView({block:'nearest'}); return ''; })()""" % json.dumps(code))
+# ---- Bearbeiten (Nachrichten aus dem Baukasten) ----
+def images_dir():
+    d = os.path.join(folder(), "bilder"); os.makedirs(d, exist_ok=True); return d
+def free_name(name):
+    base, ext = os.path.splitext(name); t = os.path.join(images_dir(), base + ext); i = 2
+    while os.path.exists(t): t = os.path.join(images_dir(), "%s-%d%s" % (base, i, ext)); i += 1
+    return t
+def place(rel): js("WF.placeImage(%s); ''" % json.dumps(rel))
+def url(p): return GLib.uri_escape_string(os.path.relpath(p, folder()), "/", False)
 def image():
     if not path: return message(win, "Speichere die Seite zuerst, damit das Bild daneben abgelegt werden kann.")
-    p = chooser("Bild einfügen", Gtk.FileChooserAction.OPEN, pattern=["*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"])
+    p = chooser("Bild wählen", Gtk.FileChooserAction.OPEN, pattern=["*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"])
     if not p: return
-    rel = os.path.relpath(p, folder())
-    if rel.startswith(".."):
-        d = os.path.join(folder(), "bilder"); os.makedirs(d, exist_ok=True)
-        base, ext = os.path.splitext(os.path.basename(p)); t = os.path.join(d, base + ext); i = 2
-        while os.path.exists(t): t = os.path.join(d, "%s-%d%s" % (base, i, ext)); i += 1
-        shutil.copy(p, t); rel = os.path.relpath(t, folder())
-    insert('<img src="%s" alt="" style="max-width: 100%%">' % GLib.uri_escape_string(rel, "/", False))
+    if os.path.relpath(p, folder()).startswith(".."):
+        t = free_name(os.path.basename(p)); shutil.copy(p, t); p = t
+    place(url(p))
+def dropped(name, data):
+    if not path: return place(data)          # noch nicht gespeichert: Bild steckt direkt in der Seite
+    t = free_name(os.path.basename(name) or "bild.png")
+    with open(t, "wb") as f: f.write(base64.b64decode(data.split(",", 1)[1]))
+    place(url(t))
 def link():
     d = Gtk.Dialog(title="Link", transient_for=win); d.add_buttons("Abbrechen", 0, "OK", 1); d.set_default_response(1)
     e = Gtk.Entry(placeholder_text="https://… oder seite2.html", activates_default=True, margin=12, width_chars=34); d.get_content_area().add(e); d.show_all()
     r = d.run(); t = e.get_text().strip(); d.destroy()
-    if r == 1 and t: command("createLink", t)
-def remove(): js("(() => { const e = wfEl(); if (e != document.body && e != document.documentElement) e.remove(); return ''; })()")
-def parent(): js("(() => { const e = wfEl(); if (e != document.body) window.wfSel = e.parentElement; return ''; })()")
-def selector(tag, classes, ident):
-    if ident: return "#" + ident
-    return "." + classes.split()[0] if classes.split() else tag
-def apply_style(prop, value):
-    if not value.strip() or current != "visual": return
-    if scope.get_active_id() == "one":
-        js("wfEl().style.setProperty(%s, %s); ''" % (json.dumps(prop), json.dumps(value))); return
-    def got(info):
-        global html
-        sel = selector(*json.loads(info))
-        def go():
-            global html
-            text = get_css(); m = re.search(r"(^|\})(\s*%s\s*\{)([^{}]*)\}" % re.escape(sel), text)
-            if m:
-                parts = [d.strip() for d in m[3].split(";") if d.strip() and d.split(":")[0].strip() != prop] + ["%s: %s" % (prop, value)]
-                text = text[:m.start(3)] + " " + "; ".join(parts) + "; " + text[m.end(3):]
-            else: text = text.rstrip() + "\n%s { %s: %s; }\n" % (sel, prop, value)
-            set_css(text); js("wfEl().style.removeProperty(%s); wfHtml()" % json.dumps(prop), after)
-        def after(h):
-            # Auswahl merken, Seite mit neuem CSS neu laden
-            def reload(index):
-                global html
-                if not css_key: set_css(text_new)
-                load_visual(); GLib.timeout_add(500, lambda: js("window.wfSel = document.querySelectorAll('*')[%s]; ''" % index) and False)
-            text_new = get_css()
-            if h != baseline: set_html(h)
-            js("String([...document.querySelectorAll('*')].indexOf(wfEl()))", reload)
-        sync(go)
-    js("JSON.stringify([wfEl().tagName.toLowerCase(), wfEl().getAttribute('class') || '', wfEl().id])", got)
+    if r == 1 and t: js("WF.makeLink(%s); ''" % json.dumps(t))
+def template(code):
+    if html == NEW or confirm(win, "Die Seite durch die Vorlage ersetzen? Mit Strg+Z kommst du zurück."):
+        js("WF.useTemplate(%s); ''" % json.dumps(code))
+def received(_, result):
+    global ready
+    m = json.loads(result.get_js_value().to_string())
+    try:
+        if m["t"] == "ready": ready = True; load_visual()
+        elif m["t"] == "change": set_html(m["html"])
+        elif m["t"] == "image": GLib.idle_add(image)
+        elif m["t"] == "drop": dropped(m["name"], m["data"])
+        elif m["t"] == "link": GLib.idle_add(link)
+        elif m["t"] == "template": GLib.idle_add(template, m["html"])
+    except (OSError, ValueError) as e: message(win, str(e))
 def undo():
-    global html
-    if current != "visual":
-        b = hbuf if current == "html" else cbuf
-        if b.can_undo(): b.undo()
-        return
-    def go():
-        global html
-        while history and history[-1][0] == html and history[-1][1] == css: history.pop()
-        if history:
-            html, old = history[-1]; css.update(old); load_visual()
-    sync(go)
-def tick():
-    """Alle 0,7 s: Stand fuer Rueckgaengig merken und Auswahl anzeigen"""
-    if current != "visual" or loading: return True
-    def go():
-        if not history or history[-1] != (html, css):
-            history.append((html, dict(css))); del history[:-60]
-    sync(go)
-    js("(() => { const e = wfEl(); return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].map(c => '.' + c).join(''); })()", lambda s: selected.set_markup("<b>%s</b>" % GLib.markup_escape_text(s)))
-    return True
+    if current == "visual": js("WF.undo(); ''"); return
+    b = hbuf if current == "html" else cbuf
+    if b.can_undo(): b.undo()
 
 # ---- Oberflaeche ----
 root = Gtk.Box(orientation=1); bar = Gtk.Box(spacing=4, margin=4)
@@ -298,22 +211,12 @@ tool(bar, "", "document-new", new, "Neue Seite"); tool(bar, "", "document-open",
 tool(bar, "", "document-save", lambda: save(), "Speichern (Strg+S)"); tool(bar, "", "document-save-as", lambda: save(ask_name=True), "Speichern unter")
 tool(bar, "", "edit-undo", undo, "Rückgängig"); tool(bar, "Im Browser", "web-browser", preview, "Speichern und ansehen")
 stack = Gtk.Stack(); switch = Gtk.StackSwitcher(stack=stack); bar.pack_end(switch, False, False, 0); root.add(bar)
-tools = Gtk.Box(spacing=4, margin_start=4, margin_end=4)
-for ic, cmd, tip in [("format-text-bold", "bold", "Fett"), ("format-text-italic", "italic", "Kursiv"), ("format-text-underline", "underline", "Unterstrichen"),
-        ("format-justify-left", "justifyLeft", "Links"), ("format-justify-center", "justifyCenter", "Mitte"), ("format-justify-right", "justifyRight", "Rechts"), ("view-list", "insertUnorderedList", "Liste")]:
-    tool(tools, "", ic, lambda c=cmd: command(c), tip)
-fmt = Gtk.ComboBoxText()
-for i, t in [("p", "Absatz"), ("h1", "Überschrift 1"), ("h2", "Überschrift 2"), ("h3", "Überschrift 3"), ("pre", "Code")]: fmt.append(i, t)
-def format_(c):
-    if c.get_active_id(): command("formatBlock", c.get_active_id()); c.set_active(-1)
-fmt.connect("changed", format_); tools.add(fmt)
-add = Gtk.MenuButton(label="+ Einfügen"); menu = Gtk.Menu()
-for t, cb in [(t, lambda c=c: insert(c)) for t, c in BLOCKS] + [("Bild …", image), ("Link …", link)]:
-    i = Gtk.MenuItem(label=t); i.connect("activate", lambda _, cb=cb: cb()); menu.add(i)
-menu.show_all(); add.set_popup(menu); tools.add(add); root.add(tools)
 body = Gtk.Box()
-settings = WebKit2.Settings(); settings.set_enable_javascript_markup(False); settings.set_allow_file_access_from_file_urls(True)
-view = WebKit2.WebView(); view.set_settings(settings); view.connect("load-changed", loaded)
+manager = WebKit2.UserContentManager(); manager.register_script_message_handler("wf"); manager.connect("script-message-received::wf", received)
+# Skripte laufen nur im Baukasten selbst; die bearbeitete Seite steckt in einem iframe ohne Skriptrechte
+settings = WebKit2.Settings(); settings.set_allow_file_access_from_file_urls(True)
+view = WebKit2.WebView.new_with_user_content_manager(manager); view.set_settings(settings)
+view.connect("context-menu", lambda *_: True)
 view.connect("decide-policy", lambda v, d, t: (d.ignore(), True)[1] if t == WebKit2.PolicyDecisionType.NAVIGATION_ACTION and d.get_navigation_action().get_navigation_type() != WebKit2.NavigationType.OTHER else False)
 stack.add_titled(view, "visual", "Visuell")
 def editor(lang):
@@ -335,29 +238,13 @@ def pick_file(c):
     set_css(text_of(cbuf)); css_key = c.get_active_id(); fill(cbuf, get_css())
 files.connect("changed", pick_file)
 body.pack_start(stack, True, True, 0)
-side = Gtk.Box(orientation=1, spacing=6, margin=8)
-selected = Gtk.Label(label="body", xalign=0, ellipsize=3, max_width_chars=22); side.add(selected)
-row = Gtk.Box(spacing=4); tool(row, "Außen", "go-up", parent, "Umgebendes Element wählen"); tool(row, "Löschen", "edit-delete", remove); side.add(row)
-scope = Gtk.ComboBoxText(); scope.append("one", "Nur dieses Element"); scope.append("all", "Alle gleichen (CSS)"); scope.set_active_id("one"); side.add(scope)
-for prop, label, kind in PROPS:
-    r = Gtk.Box(spacing=6); r.pack_start(Gtk.Label(label=label, xalign=0), True, True, 0)
-    if kind == "color":
-        w = Gtk.ColorButton(use_alpha=False)
-        w.connect("color-set", lambda w, p=prop: apply_style(p, "#%02x%02x%02x" % tuple(round(x * 255) for x in list(w.get_rgba())[:3])))
-    else:
-        w = Gtk.ComboBoxText.new_with_entry(); w.get_child().set_width_chars(9)
-        for v in kind: w.append_text(v)
-        w.connect("changed", lambda w, p=prop: w.get_active() >= 0 and apply_style(p, w.get_active_text()))
-        w.get_child().connect("activate", lambda e, p=prop: apply_style(p, e.get_text()))
-    r.add(w); side.add(r)
-sidesc = Gtk.ScrolledWindow(); sidesc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sidesc.add(side); side.show_all(); body.pack_start(sidesc, False, False, 0)
-side = sidesc
 root.pack_start(body, True, True, 0); status = Gtk.Label(label="Skripte laufen nur in der Vorschau im Browser.", xalign=0, margin=4); root.add(status); win.add(root)
 stack.connect("notify::visible-child", switched)
 def key(_, e):
+    if e.keyval == Gdk.KEY_Escape and current == "visual": js("WF.escape(); ''"); return False
     if not e.state & Gdk.ModifierType.CONTROL_MASK: return False
     k = Gdk.keyval_name(e.keyval).lower()
-    f = {"s": lambda: save(), "o": open_, "n": new}.get(k) or (undo if k == "z" and current == "visual" else None)
+    f = {"s": lambda: save(), "o": open_, "n": new}.get(k)
     if f: f(); return True
     return False
 win.connect("key-press-event", key)
@@ -366,5 +253,4 @@ def close(*_):
 win.connect("delete-event", close)
 win.show_all(); title()
 if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]): open_path(sys.argv[1])
-else: load_visual()
-GLib.timeout_add(700, tick); Gtk.main()
+view.load_uri(GLib.filename_to_uri(os.path.join(UI, "editor.html"))); Gtk.main()

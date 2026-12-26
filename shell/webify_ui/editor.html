@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="editor.css"></head>
+<body>
+<div id="top">
+  <div id="modes">
+    <button data-mode="select" class="on" title="Auswählen und verschieben (V)">➚ Auswahl</button>
+    <button data-mode="text" title="Text irgendwo hinsetzen (T)">T Text</button>
+    <button data-mode="rect" title="Rechteck aufziehen (R)">▭</button>
+    <button data-mode="ellipse" title="Kreis aufziehen (O)">◯</button>
+    <button data-mode="line" title="Linie ziehen (L)">╱</button>
+    <button data-mode="pen" title="Freihand zeichnen (P)">✎</button>
+    <input type="color" id="paint" value="#e83e8c" title="Malfarbe">
+    <label title="Elemente pixelgenau schieben statt umsortieren"><input type="checkbox" id="free"> Frei schieben</label>
+  </div>
+  <div>
+    <button data-width="1200" class="on" title="Computer">🖥</button>
+    <button data-width="768" title="Tablet">▯</button>
+    <button data-width="390" title="Handy">📱</button>
+    <select id="zoom" title="Zoom"><option value="fit">Passend</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option></select>
+    <button id="undo" title="Rückgängig (Strg+Z)">↶</button><button id="redo" title="Wiederholen (Strg+Y)">↷</button>
+  </div>
+</div>
+<div id="main">
+  <aside id="left">
+    <nav><button data-tab="ELEMENTS" class="on">Elemente</button><button data-tab="SECTIONS">Abschnitte</button><button data-tab="TEMPLATES">Vorlagen</button><button data-tab="LAYERS">Ebenen</button></nav>
+    <div id="list"></div>
+  </aside>
+  <div id="stage">
+    <div id="holder"><iframe id="page" sandbox="allow-same-origin"></iframe></div>
+    <div id="shield"></div>
+    <div id="hover"></div>
+    <div id="sel"><i data-r="e"></i><i data-r="s"></i><i data-r="se"></i></div>
+    <div id="bar">
+      <span id="tag"></span><button data-a="grab" title="Ziehen zum Verschieben">✥</button><button data-a="up" title="Nach vorne/oben">↑</button><button data-a="down" title="Nach hinten/unten">↓</button><button data-a="parent" title="Umgebendes Element">⇱</button><button data-a="edit" title="Text bearbeiten">✏</button><button data-a="dup" title="Verdoppeln (Strg+D)">⧉</button><button data-a="del" title="Löschen (Entf)">🗑</button>
+    </div>
+    <div id="fmt"><button data-c="bold"><b>F</b></button><button data-c="italic"><i>K</i></button><button data-c="underline"><u>U</u></button><button data-c="createLink">🔗</button><button data-c="insertUnorderedList">☰</button><input type="color" data-c="foreColor" value="#e83e8c"><button data-c="done">✓ Fertig</button></div>
+    <div id="drop"></div><canvas id="draw"></canvas>
+    <div id="empty">Zieh einen Abschnitt von links hierher<br>oder nimm eine Vorlage.</div>
+  </div>
+  <aside id="right"></aside>
+</div>
+<div id="ghost"></div>
+<script src="library.js"></script><script src="editor.js"></script>
+</body></html>

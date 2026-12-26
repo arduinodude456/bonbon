@@ -1,0 +1,46 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; font: 13px Ubuntu, sans-serif; color: #241f2e; background: #f4f2f7; }
+body { display: flex; flex-direction: column; user-select: none; }
+button, select, input { font: inherit; color: inherit; }
+button, select { border: 1px solid #d5cfe0; background: #fff; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+button.on { background: #e83e8c; border-color: #e83e8c; color: #fff; }
+input[type=color] { width: 36px; height: 26px; padding: 1px; border: 1px solid #d5cfe0; border-radius: 8px; background: #fff; vertical-align: middle; }
+#top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 6px 8px; background: #fff; border-bottom: 1px solid #ddd8e6; }
+#top > div { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+#main { flex: 1; display: flex; min-height: 0; }
+aside { width: 220px; flex: none; background: #fff; overflow-y: auto; border-right: 1px solid #ddd8e6; }
+#right { width: 248px; border-left: 1px solid #ddd8e6; padding: 10px; }
+#left nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px; position: sticky; top: 0; background: #fff; }
+#list { padding: 0 8px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tile { border: 1px solid #ddd8e6; border-radius: 10px; padding: 10px 4px; text-align: center; cursor: grab; background: #faf9fc; }
+.tile:hover { border-color: #e83e8c; background: #fdf0f6; }
+.tile b { display: block; font-size: 22px; font-weight: 400; }
+.layer { grid-column: 1 / -1; padding: 3px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer:hover { background: #fdf0f6; } .layer.on { background: #e83e8c; color: #fff; }
+#stage { flex: 1; position: relative; overflow: hidden; background: #cfcad8; min-width: 0; }
+#holder { position: absolute; transform-origin: 0 0; background: #fff; box-shadow: 0 4px 24px #0003; }
+iframe { border: 0; width: 100%; height: 100%; display: block; }
+#shield, #draw { position: absolute; inset: 0; touch-action: none; }
+#draw { pointer-events: none; }
+#hover, #sel, #drop, #bar, #fmt, #ghost, #empty { position: absolute; display: none; z-index: 5; }
+#hover { border: 1px dashed #7b4dff; pointer-events: none; }
+#sel { border: 2px solid #e83e8c; pointer-events: none; }
+#sel i { position: absolute; width: 12px; height: 12px; background: #fff; border: 2px solid #e83e8c; pointer-events: auto; }
+#sel [data-r=e] { right: -7px; top: calc(50% - 6px); cursor: ew-resize; }
+#sel [data-r=s] { bottom: -7px; left: calc(50% - 6px); cursor: ns-resize; }
+#sel [data-r=se] { right: -7px; bottom: -7px; cursor: nwse-resize; }
+#bar, #fmt { background: #241f2e; color: #fff; border-radius: 10px; padding: 3px; white-space: nowrap; align-items: center; gap: 2px; z-index: 8; }
+#bar button, #fmt button { background: transparent; color: #fff; border: 0; padding: 3px 7px; }
+#bar button:hover, #fmt button:hover { background: #e83e8c; }
+#tag { padding: 0 8px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+#drop { background: #e83e8c; border-radius: 3px; pointer-events: none; z-index: 9; }
+#drop.inside { background: #e83e8c22; border: 3px dashed #e83e8c; }
+#empty { display: none; top: 40%; left: 0; right: 0; text-align: center; font-size: 18px; color: #665f75; pointer-events: none; }
+#ghost { position: fixed; pointer-events: none; background: #e83e8c; color: #fff; padding: 6px 12px; border-radius: 8px; z-index: 20; }
+#right h4 { margin: 14px 0 6px; border-bottom: 1px solid #eee; padding-bottom: 3px; }
+.f { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 5px 0; }
+.f > span { flex: none; width: 82px; }
+.f input[type=text], .f select { flex: 1; min-width: 0; border: 1px solid #d5cfe0; border-radius: 8px; padding: 4px 6px; }
+.f input[type=range] { flex: 1; min-width: 0; accent-color: #e83e8c; }
+.swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+.swatches button { width: 32px; height: 26px; padding: 0; }
