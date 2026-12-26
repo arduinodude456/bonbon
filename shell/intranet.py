@@ -10,13 +10,13 @@ FIRMWARE = os.path.join(BASE, "esp32", "intranet.bin")
 try:
     with open(CONF_FILE) as f: conf = json.load(f)
 except (OSError, ValueError): conf = {}
-for k, v in (("ap_ssid", "Bonbon-Intranet"), ("ap_pass", ""), ("sta_ssid", ""), ("sta_pass", ""), ("sites", [])): conf.setdefault(k, v)
+for k, v in (("ap_ssid", "Bonbon-Intranet"), ("ap_pass", ""), ("sta_ssid", ""), ("sta_pass", ""), ("sites", []), ("full_net", False)): conf.setdefault(k, v)
 def keep():
     os.makedirs(os.path.dirname(CONF_FILE), exist_ok=True)
     with open(os.open(CONF_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(conf, f)
 os.makedirs(DATA, exist_ok=True)
 win = window("Intranet", 720, 620)
-link = None; web = None; job = None
+link = None; web = None; job = None; net_wanted = False
 root = Gtk.Box(orientation=1, spacing=8, margin=12)
 def line(*ws):
     r = Gtk.Box(spacing=8)
@@ -41,8 +41,11 @@ def report(kind, value):
     GLib.idle_add(show, kind, value)
 def show(kind, value):
     if kind == "ready": status.set_text("Läuft (%d Baud). Eigenes WLAN: %s" % (value, conf["ap_ssid"])); proxy_settings(True)
+    elif kind == "tun": progress.set_text(value)
     elif kind == "status":
+        global net_wanted
         up, ip, n = value
+        if up and net_wanted and link: net_wanted = False; link.set_tun(True)   # einschalten, sobald das WLAN steht
         status.set_text("WLAN „%s“: %d Geräte verbunden   ·   Internet: %s" % (conf["ap_ssid"], n, "verbunden" if up else "nicht verbunden"))
     elif kind == "scan":
         sta.remove_all()
@@ -62,6 +65,8 @@ def start():
     try: web = intranetd.Web(conf["sites"])
     except OSError as e: return status.set_text("Webserver startet nicht: %s" % e)
     status.set_text("Verbinde …"); link = intranetd.Link(ports.get_active_id(), dict(conf), report); link.local = web.site; link.start()
+    global net_wanted
+    net_wanted = conf["full_net"]
 def stop():
     global link, web
     if link:
@@ -88,6 +93,13 @@ head("Echtes WLAN (für Downloads und Updates)")
 sta = Gtk.ComboBoxText.new_with_entry(); sta.get_child().set_text(conf["sta_ssid"]); sta.get_child().set_placeholder_text("Name")
 stapw = Gtk.Entry(text=conf["sta_pass"], visibility=False, placeholder_text="Passwort")
 line(sta, button("WLANs suchen", "network-wireless", lambda: link.scan() if link else status.set_text("Erst starten, dann suchen."), 18), stapw)
+
+full = Gtk.CheckButton(label="Echtes Internet für den ganzen PC (experimentell, solange Intranet läuft)", active=conf["full_net"])
+def toggle_net(c):
+    global net_wanted
+    conf["full_net"] = c.get_active(); keep(); net_wanted = c.get_active()
+    if link and not c.get_active(): link.set_tun(False); progress.set_text("Echtes Internet ist aus.")
+full.connect("toggled", toggle_net); root.add(full)
 
 # ---- Seiten ----
 head("Seiten")

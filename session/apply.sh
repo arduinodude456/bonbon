@@ -9,7 +9,7 @@ mv $R/opt/bonbon.neu $R/opt/bonbon
 chmod -R a+rX $R/opt/bonbon
 chmod 755 $R/opt/bonbon/wm/bonbonwm $R/opt/bonbon/session/start $R/opt/bonbon/session/greeter
 cp $S/theme/gtk.css $R/usr/share/themes/Bonbon/gtk-3.0/gtk.css
-for f in bonbon-invert bonbon-pkg bonbon-install bonbon-update bonbon-upgrade bonbon-users; do install -m755 $S/session/$f $R/usr/local/bin/$f; done
+for f in bonbon-invert bonbon-pkg bonbon-install bonbon-update bonbon-upgrade bonbon-users bonbon-net; do install -m755 $S/session/$f $R/usr/local/bin/$f; done
 # Intranet-Firmware fuer den ESP32 (wird beim Bauen erzeugt)
 if [ -f $S/esp32/intranet.bin ]; then mkdir -p $R/opt/bonbon/esp32; cp $S/esp32/intranet.bin $S/esp32/intranet/intranet.ino $R/opt/bonbon/esp32/; fi
 # Eigener Mauszeiger

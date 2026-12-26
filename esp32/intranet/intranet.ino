@@ -4,8 +4,12 @@
 #include <WiFiUdp.h>
 #include <Preferences.h>
 #include <esp_rom_crc.h>
+#include <lwip/netif.h>
+#include <lwip/tcpip.h>
+#include <lwip/pbuf.h>
+#include <lwip/lwip_napt.h>
 
-enum { HELLO = 1, CONFIG, OPEN, DATA, CLOSE, ACK, BAUD, SCAN, PING, STATUS, OPENED };
+enum { HELLO = 1, CONFIG, OPEN, DATA, CLOSE, ACK, BAUD, SCAN, PING, STATUS, OPENED, TUN, IPPKT };
 const int MAXP = 1024, SLOTS = 8;
 struct Slot { bool used; uint8_t id; WiFiClient c; } slots[SLOTS];
 WiFiServer web(80, 8);
@@ -24,6 +28,45 @@ void send(uint8_t type, uint8_t id, const uint8_t *p, uint16_t n) {
   Serial.write(h, 6);
   if (n) Serial.write(p, n);
   Serial.write((uint8_t *)&crc, 4);
+}
+
+// ---- Optional: echtes Internet fuer den PC (IP ueber USB, mit NAT) ----
+struct Packet { uint16_t n; uint8_t d[MAXP]; };
+netif usb;
+QueueHandle_t toPc;
+volatile bool tunOn = false;
+
+err_t usbOut(netif *, pbuf *p, const ip4_addr_t *) {
+  // Gaeste im eigenen WLAN (192.168.4.x) duerfen nicht zum PC
+  uint8_t src[4];
+  if (!tunOn || p->tot_len > MAXP || pbuf_copy_partial(p, src, 4, 12) != 4) return ERR_OK;
+  if (src[0] == 192 && src[1] == 168 && src[2] == 4) return ERR_OK;
+  Packet *k = (Packet *)malloc(sizeof(Packet));
+  if (!k) return ERR_MEM;
+  k->n = pbuf_copy_partial(p, k->d, p->tot_len, 0);
+  if (xQueueSend(toPc, &k, 0) != pdTRUE) free(k);
+  return ERR_OK;
+}
+err_t usbInit(netif *n) {
+  n->name[0] = 'u'; n->name[1] = 's';
+  n->output = usbOut;
+  n->mtu = 1000;
+  n->flags = NETIF_FLAG_LINK_UP;
+  return ERR_OK;
+}
+void setTun(void *arg) {   // laeuft im TCP/IP-Task
+  static bool added = false;
+  bool on = arg != NULL;
+  if (on && !added) {
+    ip4_addr_t ip, mask, gw;
+    IP4_ADDR(&ip, 10, 77, 0, 1); IP4_ADDR(&mask, 255, 255, 255, 0); IP4_ADDR(&gw, 0, 0, 0, 0);
+    netif_add(&usb, &ip, &mask, &gw, NULL, usbInit, tcpip_input);
+    added = true;
+  }
+  if (!added) return;
+  if (on) { netif_set_up(&usb); ip_napt_enable_netif(&usb, 1); }
+  else { ip_napt_enable_netif(&usb, 0); netif_set_down(&usb); }
+  tunOn = on;
 }
 
 void startWifi() {
@@ -49,7 +92,8 @@ void drop(Slot &s) { s.c.stop(); s.used = false; }
 void handle(uint8_t type, uint8_t id, uint8_t *p, uint16_t n) {
   if (type == HELLO) {
     for (auto &s : slots) if (s.used) drop(s);
-    send(HELLO, 0, (const uint8_t *)"Intranet1", 9);
+    tcpip_callback(setTun, NULL);
+    send(HELLO, 0, (const uint8_t *)"Intranet2", 9);
   } else if (type == CONFIG) {
     String *f[4] = {&apSsid, &apPass, &staSsid, &staPass};
     const char *keys[4] = {"as", "ap", "ss", "sp"};
@@ -88,6 +132,14 @@ void handle(uint8_t type, uint8_t id, uint8_t *p, uint16_t n) {
     for (int i = 0; i < c && list.length() < MAXP - 40; i++) list += WiFi.SSID(i) + "\n";
     WiFi.scanDelete();
     send(SCAN, 0, (const uint8_t *)list.c_str(), list.length());
+  } else if (type == TUN && n == 1) {
+    tcpip_callback(setTun, p[0] ? (void *)1 : NULL);
+  } else if (type == IPPKT && tunOn) {
+    pbuf *b = pbuf_alloc(PBUF_IP, n, PBUF_POOL);
+    if (b) {
+      pbuf_take(b, p, n);
+      if (usb.input(b, &usb) != ERR_OK) pbuf_free(b);
+    }
   } else if (type == PING) {
     send(PING, 0, p, n);
   }
@@ -145,6 +197,7 @@ void setup() {
   Serial.setRxBufferSize(16384);
   Serial.setTxBufferSize(4096);
   Serial.begin(115200);
+  toPc = xQueueCreate(12, sizeof(Packet *));
   prefs.begin("intranet");
   apSsid = prefs.getString("as", "");
   apPass = prefs.getString("ap", "");
@@ -158,6 +211,11 @@ void setup() {
 void loop() {
   readSerial();
   serveDns();
+  Packet *k;
+  for (int i = 0; i < 4 && xQueueReceive(toPc, &k, 0) == pdTRUE; i++) {
+    send(IPPKT, 0, k->d, k->n);
+    free(k);
+  }
   Slot *f = freeSlot();
   if (f && web.hasClient()) {
     f->c = web.accept();
@@ -181,7 +239,7 @@ void loop() {
   }
   if (millis() - lastStatus > 2000) {
     lastStatus = millis();
-    String t = String(WiFi.status() == WL_CONNECTED) + "|" + WiFi.localIP().toString() + "|" + WiFi.softAPgetStationNum();
+    String t = String(WiFi.status() == WL_CONNECTED) + "|" + WiFi.localIP().toString() + "|" + WiFi.softAPgetStationNum() + "|" + WiFi.dnsIP().toString();
     send(STATUS, 0, (const uint8_t *)t.c_str(), t.length());
   }
 }

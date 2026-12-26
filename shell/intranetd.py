@@ -3,9 +3,10 @@ import asyncio, fcntl, gzip, html, mimetypes, os, socket, struct, subprocess, te
 import http.client, posixpath, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HELLO, CONFIG, OPEN, DATA, CLOSE, ACK, BAUD, SCAN, PING, STATUS, OPENED = range(1, 12)
+HELLO, CONFIG, OPEN, DATA, CLOSE, ACK, BAUD, SCAN, PING, STATUS, OPENED, TUN, IPPKT = range(1, 14)
 WINDOW = 8192
 WEB_PORT, PROXY_PORT = 8800, 8888
+NET = "/usr/local/bin/bonbon-net"
 
 def frame(t, i, p=b""):
     body = struct.pack("<BBH", t, i, len(p)) + p
@@ -16,7 +17,7 @@ class Link:
         self.port, self.config, self.report = port, config, report
         self.loop = asyncio.new_event_loop(); self.buf = b""; self.streams = {}; self.nid = 0
         self.inflight = 0; self.waiting = {}; self.scan_cb = None; self.fd = None; self.servers = []
-        self.ready = threading.Event(); self.error = None; self.local = lambda host: None
+        self.ready = threading.Event(); self.error = None; self.tun = None; self.dns = "0.0.0.0"; self.version = b""; self.local = lambda host: None
     # ---- Serielle Schnittstelle ----
     def speed(self, baud):
         a = termios.tcgetattr(self.fd)
@@ -46,7 +47,7 @@ class Link:
         finally: self.waiting.pop(t, None)
     async def hello(self):
         for _ in range(8):
-            if await self.ask(HELLO, timeout=0.5): return True
+            if v := await self.ask(HELLO, timeout=0.5): self.version = v; return True
         return False
     async def handshake(self):
         await asyncio.sleep(1.0)
@@ -81,9 +82,14 @@ class Link:
             f = self.waiting.get(t)
             if f and not f.done(): f.set_result(p or True)
         elif t == STATUS:
-            up, ip, clients = p.decode(errors="replace").split("|")
+            up, ip, clients, *dns = p.decode(errors="replace").split("|")
+            if dns: self.dns = dns[0]
             self.report("status", (up == "1", ip, int(clients)))
         elif t == SCAN: self.report("scan", [x for x in p.decode(errors="replace").split("\n") if x])
+        elif t == IPPKT:
+            if self.tun is not None:
+                try: os.write(self.tun, p)
+                except OSError: pass
         elif t == OPEN: self.streams[sid] = asyncio.Queue(); self.loop.create_task(self.inbound(sid))
         elif sid in self.streams: self.streams[sid].put_nowait((t, p))
     # ---- Datenstroeme ----
@@ -142,6 +148,39 @@ class Link:
                 for i in range(0, len(first), 1024): await self.send(DATA, sid, first[i:i + 1024])
             await self.pipe(sid, reader, writer)
         except (OSError, ValueError, asyncio.IncompleteReadError, asyncio.TimeoutError, asyncio.LimitOverrunError): writer.close()
+    # ---- Optional: echtes Internet fuer den ganzen PC ----
+    async def tun_on(self):
+        if self.tun is not None: return
+        if self.version != b"Intranet2": return self.report("tun", "Erst die neue Firmware aufspielen.")
+        if self.dns == "0.0.0.0": return self.report("tun", "Der ESP32 ist noch nicht im echten WLAN.")
+        r = await self.loop.run_in_executor(None, lambda: subprocess.run(["sudo", "-n", NET, "up", self.dns], capture_output=True, text=True))
+        if r.returncode: return self.report("tun", "Netzwerk ließ sich nicht einrichten: " + r.stderr.strip()[-80:])
+        try:
+            fd = os.open("/dev/net/tun", os.O_RDWR | os.O_NONBLOCK)
+            fcntl.ioctl(fd, 0x400454ca, struct.pack("16sH22x", b"bonbon0", 0x1001))   # TUNSETIFF, IFF_TUN | IFF_NO_PI
+        except OSError as e:
+            subprocess.run(["sudo", "-n", NET, "down"]); return self.report("tun", "Netzwerk ließ sich nicht öffnen: %s" % e)
+        self.tun = fd; self.queue = asyncio.Queue(32)
+        self.raw(frame(TUN, 0, b"\1"))
+        self.loop.add_reader(fd, self.tun_read); self.pump = self.loop.create_task(self.tun_send())
+        self.report("tun", "Echtes Internet ist an.")
+    def tun_read(self):
+        try: p = os.read(self.tun, 2048)
+        except OSError: return
+        # nur IPv4; volle Warteschlange: Paket verwerfen, TCP bremst dann
+        if p and p[0] >> 4 == 4 and len(p) <= 1024 and not self.queue.full(): self.queue.put_nowait(p)
+    async def tun_send(self):
+        while True: await self.send(IPPKT, 0, await self.queue.get())
+    def tun_off(self):
+        if self.tun is None: return
+        self.loop.remove_reader(self.tun); self.pump.cancel(); os.close(self.tun); self.tun = None
+        if self.fd is not None:
+            try: self.raw(frame(TUN, 0, b"\0"))
+            except OSError: pass
+        subprocess.run(["sudo", "-n", NET, "down"], capture_output=True)
+    def set_tun(self, on):
+        if on: asyncio.run_coroutine_threadsafe(self.tun_on(), self.loop)
+        else: self.loop.call_soon_threadsafe(self.tun_off)
     # ---- Start / Stopp ----
     async def main(self):
         self.open(); await self.handshake()
@@ -155,6 +194,7 @@ class Link:
         except OSError as e: self.error = str(e); self.report("error", self.error)
         finally:
             for s in self.servers: s.close()
+            self.tun_off()
             if self.fd is not None:
                 self.loop.remove_reader(self.fd)
                 try: self.speed(115200); self.reset_board()
