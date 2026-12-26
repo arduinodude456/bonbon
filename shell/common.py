@@ -6,6 +6,14 @@ LOGO = os.path.join(BASE, "assets", "bonbon.svg")
 CSS = b"""
 window, dialog { font-family:Ubuntu; font-size:11pt; }
 .card { background:white; border:2px solid #f3c4da; border-radius:18px; padding:10px 14px; }
+.quick .tile { padding:10px 4px 8px; }
+.quick .tile:checked, .quick .tile.on { background:#e83e8c; border-color:#b9246a; color:white; }
+.quick .tile:hover:checked, .quick .tile.on:hover { background:#d6337d; }
+.quick .sub { font-size:9pt; opacity:0.8; }
+.quick .sliders { background:white; border:2px solid #f3c4da; border-radius:18px; padding:8px 12px; }
+.quick scale { padding:12px 10px; }
+.quick scale slider { border-radius:50%; }
+.quick .tile, .quick .tile:active, .quick .tile:checked { margin:0; border-bottom-width:4px; }
 window.panel { background:#2b2b2e; color:#eee; }
 .panel button, .menu button, .desktop button { background:transparent; border:none; color:#eee; margin:0; border-radius:10px; }
 .panel button:hover { background:#45454a; }

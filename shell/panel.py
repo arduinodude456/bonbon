@@ -183,38 +183,69 @@ def calendar(box):
 def output(*c):
     try: return subprocess.run(c, capture_output=True, text=True, timeout=3).stdout.strip()
     except (OSError, subprocess.TimeoutExpired): return ""
-def line(box, text, w):
-    r = Gtk.Box(spacing=12); r.add(Gtk.Label(label=text, xalign=0)); w.set_valign(Gtk.Align.CENTER); r.pack_end(w, False, False, 0); box.add(r)
-def scale(box, text, lo, value, cb):
-    s = Gtk.Scale.new_with_range(0, lo, 100, 5); s.set_value(value); s.set_size_request(200, -1)
-    s.connect("value-changed", lambda s: cb(int(s.get_value()))); line(box, text, s)
-def switch(box, text, on, cb):
-    s = Gtk.Switch(active=on); s.connect("notify::active", lambda s, _: cb(s.get_active())); line(box, text, s)
+def slider(box, ic, name, lo, value, cb):
+    r = Gtk.Box(spacing=10); r.get_style_context().add_class("row-slider")
+    pic = icon(ic, 22); pic.set_tooltip_text(name)
+    s = Gtk.Scale.new_with_range(0, lo, 100, 5); s.set_draw_value(False); s.set_value(value); s.get_accessible().set_name(name)
+    num = Gtk.Label(label="%d %%" % value, xalign=1, width_chars=5)
+    def changed(s): v = int(s.get_value()); num.set_text("%d %%" % v); cb(v)
+    s.connect("value-changed", changed)
+    r.add(pic); r.pack_start(s, True, True, 0); r.add(num); box.add(r)
+    return pic
+def tile(ic, title, state, on, cls=Gtk.ToggleButton):
+    b = cls(); b.get_style_context().add_class("tile")
+    v = Gtk.Box(orientation=1, spacing=3); pic = icon(ic, 24); sub = Gtk.Label(label=state)
+    sub.get_style_context().add_class("sub")
+    for w in (pic, Gtk.Label(label=title), sub): v.add(w)
+    b.add(v)
+    if cls is Gtk.ToggleButton: b.set_active(on)
+    return b, pic, sub
 def quick(box):
+    box.get_style_context().add_class("quick"); box.set_spacing(10)
+    tiles = Gtk.Box(spacing=8, homogeneous=True); box.add(tiles)
+    radio = output("nmcli", "radio", "wifi")
+    if radio:
+        wifi, _, wsub = tile("network-wireless-symbolic", "WLAN", "An" if radio == "enabled" else "Aus", radio == "enabled")
+        def set_wifi(b):
+            wsub.set_text("An" if b.get_active() else "Aus"); output("nmcli", "radio", "wifi", "on" if b.get_active() else "off")
+        wifi.connect("toggled", set_wifi); tiles.add(wifi)
     v = output("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@").split()
-    if len(v) > 1:
-        scale(box, "Lautstärke", 0, round(float(v[1]) * 100), lambda x: output("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % x))
-        switch(box, "Stumm", "[MUTED]" in v, lambda x: output("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if x else "0"))
-    else: box.add(Gtk.Label(label="Kein Lautsprecher gefunden"))
+    sound = len(v) > 1
+    if sound:
+        muted = "[MUTED]" in v
+        mute, mpic, msub = tile("audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", "Ton", "Stumm" if muted else "An", not muted)
+        tiles.add(mute)
+    modes = {"off": "Aus", "on": "An", "auto": "20–7 Uhr"}
+    night, _, nsub = tile("weather-clear-night-symbolic", "Nachtlicht", modes[load()["night"]], False, Gtk.Button)
+    night.set_tooltip_text("Klicken wechselt: Aus, An, abends")
+    def mark():
+        c = night.get_style_context(); (c.remove_class if load()["night"] == "off" else c.add_class)("on")
+    def next_night(_):
+        keys = list(modes); m = keys[(keys.index(load()["night"]) + 1) % 3]
+        save(night=m); nsub.set_text(modes[m]); mark(); apply_screen()
+    night.connect("clicked", next_night); mark(); tiles.add(night)
+    card = Gtk.Box(orientation=1, spacing=4); card.get_style_context().add_class("sliders"); box.add(card)
+    if sound:
+        vpic = slider(card, "audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", "Lautstärke", 0, round(float(v[1]) * 100),
+            lambda x: output("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % x))
+        def set_mute(b):
+            off = not b.get_active(); ic = "audio-volume-muted-symbolic" if off else "audio-volume-high-symbolic"
+            msub.set_text("Stumm" if off else "An")
+            for pic in (mpic, vpic): pic.set_from_icon_name(ic, Gtk.IconSize.DIALOG)
+            output("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if off else "0")
+        mute.connect("toggled", set_mute)
+    else: card.add(Gtk.Label(label="Kein Lautsprecher gefunden"))
     hw = output("brightnessctl", "-m").split(",")
     if len(hw) > 3 and hw[1] == "backlight":
-        scale(box, "Helligkeit", 5, int(hw[3].rstrip("%")), lambda x: output("brightnessctl", "set", "%d%%" % x))
+        slider(card, "display-brightness-symbolic", "Helligkeit", 5, int(hw[3].rstrip("%")), lambda x: output("brightnessctl", "set", "%d%%" % x))
     else:   # PC-Monitor: per Farbkurve abdunkeln
         def dim(x): save(brightness=x); apply_screen()
-        scale(box, "Helligkeit", 30, load()["brightness"], dim)
-    radio = output("nmcli", "radio", "wifi")
-    if radio: switch(box, "WLAN", radio == "enabled", lambda x: output("nmcli", "radio", "wifi", "on" if x else "off"))
-    night = Gtk.ComboBoxText()
-    for i, t in (("off", "Aus"), ("on", "An"), ("auto", "Abends (20–7 Uhr)")): night.append(i, t)
-    night.set_active_id(load()["night"])
-    def set_night(c): save(night=c.get_active_id()); apply_screen()
-    night.connect("changed", set_night)
-    # Solange die Auswahlliste offen ist, darf das Fenster nicht schliessen
-    night.connect("notify::popup-shown", lambda c, _: setattr(menu, "holding", c.get_property("popup-shown")))
-    line(box, "Nachtlicht", night)
+        slider(card, "display-brightness-symbolic", "Helligkeit", 30, load()["brightness"], dim)
+    foot = Gtk.Box(spacing=8, homogeneous=True); box.add(foot)
     def shot(): close_popup(); GLib.timeout_add(300, lambda: run([sys.executable, os.path.join(BASE, "shell", "screenshot.py"), "area"]))
-    box.add(button("Bildschirmfoto", "applets-screenshooter", shot, 20))
-    box.add(button("Alle Einstellungen", "preferences-system", lambda: (close_popup(), app("settings")), 20))
+    foot.add(button("Bildschirmfoto", "applets-screenshooter", shot, 18))
+    foot.add(button("Einstellungen", "preferences-system", lambda: (close_popup(), app("settings")), 18))
+    for b in foot.get_children(): b.get_child().set_halign(Gtk.Align.CENTER)
 def rebuild():
     global tasks, clock
     c = load(); W, H = scr.get_width(), scr.get_height(); P = c["panel_size"]; ic_size = P - 16; all_ = apps()
@@ -241,7 +272,7 @@ def rebuild():
     tasks = Gtk.Box(spacing=3); row.pack_start(tasks, True, True, 0)
     clock = Gtk.Label(); cb = Gtk.Button(); cb.add(clock); cb.set_tooltip_text("Kalender")
     cb.connect("clicked", lambda *_: popup("calendar", calendar)); row.pack_end(cb, False, False, 0)
-    qb = button("", "audio-volume-high", lambda: popup("quick", quick), 20); qb.set_tooltip_text("Schnellregler"); row.pack_end(qb, False, False, 0)
+    qb = button("", "audio-volume-high", lambda: popup("quick", quick), 20); qb.get_accessible().set_name("Schnellregler"); row.pack_end(qb, False, False, 0)
     ev = Gtk.EventBox(); ev.add(row)
     right(ev, lambda: [("Task-Manager", lambda: app("tasks")), ("Leiste bearbeiten …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
         ("Leiste nach %s" % ("unten" if load()["panel_top"] else "oben"), lambda: (save(panel_top=not load()["panel_top"]), GLib.idle_add(rebuild)))])
