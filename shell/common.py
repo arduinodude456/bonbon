@@ -59,7 +59,7 @@ def set_palette(name):
     """Palette speichern, auch fuer Fensterrahmen und fremde Programme"""
     with open(os.path.join(BASE, "theme", "gtk.css")) as f: base = f.read()
     d = os.path.expanduser("~/.themes/Bonbon/gtk-3.0"); os.makedirs(d, exist_ok=True)
-    with open(d + "/gtk.css", "w") as f: f.write(recolor(base, name))
+    with open(d + "/gtk.css", "w") as f: f.write('@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");\n' + recolor(base, name))
     d4 = os.path.expanduser("~/.themes/Bonbon/gtk-4.0"); os.makedirs(d4, exist_ok=True)
     with open(d4 + "/gtk.css", "w") as f: f.write('@import url("resource:///org/gtk/libgtk/theme/Default/Default-light.css");\n' + recolor(base, name))
     os.makedirs(CONF, exist_ok=True)

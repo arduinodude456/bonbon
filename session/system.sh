@@ -37,4 +37,5 @@ rm -rf $R/etc/systemd/system/getty@tty1.service.d
 if [ -n "$main" ]; then
   h=$R/home/$main; [ -f $h/.profile ] && sed -i '/exec startx/d' $h/.profile
 fi
+run sh /opt/bonbon/session/look.sh
 touch $R/var/lib/bonbon-system-2

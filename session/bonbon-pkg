@@ -33,11 +33,13 @@ if [ $kind = claude ]; then
 elif [ $kind = apt ]; then
   if [ $action = install ]; then echo "PHASE Paketlisten laden"; apt-get update; fi
   apt-get -o APT::Status-Fd=1 $action -y "$pkg"
+  if [ $action = install ]; then sh /opt/bonbon/session/look.sh || true; fi
   apt-get clean
 elif [ $action = install ]; then
   echo "PHASE Flathub einrichten"
   flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
   fp install --system -y flathub "$pkg"
+  sh /opt/bonbon/session/look.sh || true
 else
   fp uninstall --system -y "$pkg"
   fp uninstall --system -y --unused

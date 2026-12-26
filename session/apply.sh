@@ -8,7 +8,8 @@ rm -rf $R/opt/bonbon.neu/shell/__pycache__ $R/opt/bonbon
 mv $R/opt/bonbon.neu $R/opt/bonbon
 chmod -R a+rX $R/opt/bonbon
 chmod 755 $R/opt/bonbon/wm/bonbonwm $R/opt/bonbon/session/start $R/opt/bonbon/session/greeter
-cp $S/theme/gtk.css $R/usr/share/themes/Bonbon/gtk-3.0/gtk.css
+# GTK3-Apps: vollstaendiges Grundthema plus Bonbon darueber
+{ echo '@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");'; cat $S/theme/gtk.css; } > $R/usr/share/themes/Bonbon/gtk-3.0/gtk.css
 # GTK4-Apps: GTK-Grundthema plus Bonbon darueber
 mkdir -p $R/usr/share/themes/Bonbon/gtk-4.0
 { echo '@import url("resource:///org/gtk/libgtk/theme/Default/Default-light.css");'; cat $S/theme/gtk.css; } > $R/usr/share/themes/Bonbon/gtk-4.0/gtk.css

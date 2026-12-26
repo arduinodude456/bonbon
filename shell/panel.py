@@ -19,6 +19,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
 OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),"Internet")
 OWN["webify"] = ("Webify","text-html",lambda: app("webify"),"Internet")
 OWN["intranet"] = ("Intranet","network-server",lambda: app("intranet"),"Internet")
+OWN["sorter"] = ("Aufräumen","folder-saved-search",lambda: app("sorter"),"Zubehör")
 OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
 OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
 OWN["tasks"] = ("Task-Manager","utilities-system-monitor",lambda: app("tasks"),"System")
