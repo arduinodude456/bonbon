@@ -20,9 +20,9 @@ static XftFont *font; static Window dock, ghost; static Cursor cur[16];
 static void area(int *ay,int *ah){ XWindowAttributes a; *ay=0; *ah=sh; if(dock&&XGetWindowAttributes(d,dock,&a)&&a.map_state==IsViewable){ if(a.y<sh/2){ *ay=a.y+a.height; *ah=sh-*ay; } else *ah=a.y; } }
 /* snap: 1 voll, 2 links, 3 rechts, 4-7 Ecken (ol, or, ul, ur) */
 static void geom(int m,int *x,int *y,int *w,int *h){ int ay,ah; area(&ay,&ah); *x=0; *y=ay; *w=sw; *h=ah;
-  if(m==2||m==4||m==6) *w=sw/2; if(m==3||m==5||m==7){ *x=sw/2; *w=sw-sw/2; } if(m==4||m==5) *h=ah/2; if(m==6||m==7){ *y=ay+ah/2; *h=ah-ah/2; } } static Atom A[16];
-enum {SUP,CHECK,NAME,UTF8,CLIENTS,ACTIVE,TYPE,DOCK,DESK,HIDDEN,STATE,WMSTATE,CHANGE,PROTO,DEL,CLOSE};
-static const char *an[16]={"_NET_SUPPORTED","_NET_SUPPORTING_WM_CHECK","_NET_WM_NAME","UTF8_STRING","_NET_CLIENT_LIST","_NET_ACTIVE_WINDOW","_NET_WM_WINDOW_TYPE","_NET_WM_WINDOW_TYPE_DOCK","_NET_WM_WINDOW_TYPE_DESKTOP","_NET_WM_STATE_HIDDEN","_NET_WM_STATE","WM_STATE","WM_CHANGE_STATE","WM_PROTOCOLS","WM_DELETE_WINDOW","_NET_CLOSE_WINDOW"};
+  if(m==2||m==4||m==6) *w=sw/2; if(m==3||m==5||m==7){ *x=sw/2; *w=sw-sw/2; } if(m==4||m==5) *h=ah/2; if(m==6||m==7){ *y=ay+ah/2; *h=ah-ah/2; } } static Atom A[17];
+enum {SUP,CHECK,NAME,UTF8,CLIENTS,ACTIVE,TYPE,DOCK,DESK,HIDDEN,STATE,WMSTATE,CHANGE,PROTO,DEL,CLOSE,MOVERESIZE};
+static const char *an[17]={"_NET_SUPPORTED","_NET_SUPPORTING_WM_CHECK","_NET_WM_NAME","UTF8_STRING","_NET_CLIENT_LIST","_NET_ACTIVE_WINDOW","_NET_WM_WINDOW_TYPE","_NET_WM_WINDOW_TYPE_DOCK","_NET_WM_WINDOW_TYPE_DESKTOP","_NET_WM_STATE_HIDDEN","_NET_WM_STATE","WM_STATE","WM_CHANGE_STATE","WM_PROTOCOLS","WM_DELETE_WINDOW","_NET_CLOSE_WINDOW","_NET_MOVERESIZE_WINDOW"};
 static int err(Display *a, XErrorEvent *e){ (void)a;(void)e; return 0; }
 static C *find(Window w){ for(int i=0;i<n;i++) if(c[i].win==w||c[i].frame==w) return &c[i]; return 0; }
 static void list(void){ Window l[MAXC]; for(int i=0;i<n;i++) l[i]=c[i].win; XChangeProperty(d,root,A[CLIENTS],XA_WINDOW,32,PropModeReplace,(unsigned char*)l,n); XChangeProperty(d,root,XInternAtom(d,"_NET_CLIENT_LIST_STACKING",False),XA_WINDOW,32,PropModeReplace,(unsigned char*)l,n); }
@@ -87,7 +87,7 @@ static void manage(Window w){
 static void unmanage(C *k,int gone){ Window w=k->win; if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame);
   int was=active==w; *k=c[--n]; list(); if(was){ active=None; focustop(); } }
 /* ---- Tastenkuerzel ---- */
-static KeyCode k_super[2], k_tab, k_esc, k_print, k_g;
+static KeyCode k_super[2], k_tab, k_esc, k_print, k_g, k_space;
 static Window sw_list[MAXC]; static int sw_n, sw_i, switching, super_alone;
 static void spawn(const char *a,const char *b,const char *c3,const char *e){ if(!fork()){ close(ConnectionNumber(d)); execlp(a,a,b,c3,e,(char*)0); _exit(1); } }
 static void grab(KeyCode k,unsigned mod){ unsigned extra[4]={0,LockMask,Mod2Mask,LockMask|Mod2Mask}; if(!k) return;
@@ -97,6 +97,7 @@ static void keys(void){ signal(SIGCHLD,SIG_IGN);
   k_tab=XKeysymToKeycode(d,XK_Tab); k_esc=XKeysymToKeycode(d,XK_Escape); k_print=XKeysymToKeycode(d,XK_Print);
   grab(k_super[0],0); grab(k_super[1],0); grab(k_tab,Mod1Mask); grab(k_tab,Mod1Mask|ShiftMask);
   grab(k_esc,ControlMask|ShiftMask); grab(k_print,0); grab(k_print,ShiftMask);
+  k_space=XKeysymToKeycode(d,XK_space); grab(k_space,Mod4Mask);
   k_g=XKeysymToKeycode(d,XK_g); grab(k_g,ControlMask|Mod1Mask); grab(k_g,ControlMask|Mod1Mask|Mod5Mask); }
 /* beide Alt-Tasten gedrueckt? (evdev: 64 = links, 108 = rechts bzw. AltGr) */
 static int bothalt(void){ char m[32]; XQueryKeymap(d,m); return (m[64/8]&(1<<(64%8)))&&(m[108/8]&(1<<(108%8))); }
@@ -109,7 +110,8 @@ static void alttab(int back){
 static void keypress(XKeyEvent *q){
   if(q->keycode==k_super[0]||q->keycode==k_super[1]){ super_alone=1; return; }
   super_alone=0;
-  if(q->keycode==k_tab&&(q->state&Mod1Mask)) alttab(q->state&ShiftMask);
+  if(q->keycode==k_space&&(q->state&Mod4Mask)){ XUngrabKeyboard(d,CurrentTime); spawn("/usr/bin/python3","/opt/bonbon/shell/palette.py",0,0); }
+  else if(q->keycode==k_tab&&(q->state&Mod1Mask)) alttab(q->state&ShiftMask);
   else if(q->keycode==k_esc&&(q->state&ControlMask)&&(q->state&ShiftMask)) spawn("/usr/bin/python3","/opt/bonbon/shell/tasks.py",0,0);
   else if(q->keycode==k_g&&(q->state&ControlMask)&&bothalt()) spawn("/usr/bin/python3","/opt/bonbon/shell/egg.py",0,0);
   else if(q->keycode==k_print) spawn("/usr/bin/python3","/opt/bonbon/shell/screenshot.py",q->state&ShiftMask?"area":"full",0); }
@@ -119,7 +121,7 @@ static void keyrelease(XKeyEvent *q){
   if(switching&&(s==XK_Alt_L||s==XK_Alt_R||s==XK_Meta_L)){ switching=0; XUngrabKeyboard(d,CurrentTime); } }
 int main(void){
   if(!(d=XOpenDisplay(0))) return 1; XSetErrorHandler(err); root=DefaultRootWindow(d); sw=DisplayWidth(d,0); sh=DisplayHeight(d,0);
-  for(int i=0;i<16;i++) A[i]=XInternAtom(d,an[i],False);
+  for(int i=0;i<17;i++) A[i]=XInternAtom(d,an[i],False);
   font=XftFontOpenName(d,0,"Ubuntu:size=11:weight=medium");
   XSelectInput(d,root,SubstructureRedirectMask|SubstructureNotifyMask);
   XDefineCursor(d,root,XCreateFontCursor(d,XC_left_ptr));
@@ -132,7 +134,7 @@ int main(void){
   XChangeProperty(d,root,A[CHECK],XA_WINDOW,32,PropModeReplace,(unsigned char*)&check,1);
   XChangeProperty(d,check,A[CHECK],XA_WINDOW,32,PropModeReplace,(unsigned char*)&check,1);
   XChangeProperty(d,check,A[NAME],A[UTF8],8,PropModeReplace,(unsigned char*)"bonbonwm",8);
-  XChangeProperty(d,root,A[SUP],XA_ATOM,32,PropModeReplace,(unsigned char*)A,16); list();
+  XChangeProperty(d,root,A[SUP],XA_ATOM,32,PropModeReplace,(unsigned char*)A,17); list();
   Window r,p,*l; unsigned int num; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(unsigned i=0;i<num;i++){ XWindowAttributes a; if(XGetWindowAttributes(d,l[i],&a)&&a.map_state==IsViewable) manage(l[i]); } if(l) XFree(l); }
   keys();
   int mode=0,px=0,py=0,z=0,ed=0; C start; XEvent e;
@@ -174,6 +176,8 @@ int main(void){
       if(e.xclient.message_type==A[ACTIVE]) focus(k);
       else if(e.xclient.message_type==A[CHANGE]) minimize(k);
       else if(e.xclient.message_type==A[CLOSE]) closew(k);
+      else if(e.xclient.message_type==A[MOVERESIZE]){ long *v=e.xclient.data.l; int fw=v[3], fh=v[4]; if(fw<240||fh<120) break;
+        if(k->min) focus(k); if(!k->snap){ k->ox=k->x; k->oy=k->y; k->ow=k->w; k->oh=k->h; } k->snap=8; /* Programm darf die Groesse nicht zuruecksetzen */ k->x=v[1]; k->y=v[2]; k->w=fw-2*B; k->h=fh-TH-B; place(k); }
       break;
     }
   }
