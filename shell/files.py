@@ -184,6 +184,7 @@ def menu(e):
     if len(s) == 1:
         p = s[0]; items += [("Öffnen", lambda: openp(p))]
         if not os.path.isdir(p): items.append(("Öffnen mit …", lambda: openwith(p)))
+        if p.lower().endswith((".html", ".htm")): items.append(("Mit Webify bearbeiten", lambda: subprocess.Popen([sys.executable, os.path.join(BASE, "shell", "webify.py"), p])))
         if p.lower().endswith((".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz")): items.append(("Hier entpacken", lambda: extract(p)))
     if s:
         items += [("Kopieren", lambda: remember(False)), ("Ausschneiden", lambda: remember(True))]

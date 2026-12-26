@@ -17,6 +17,7 @@ OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"
     "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
     "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
 OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),"Internet")
+OWN["webify"] = ("Webify","text-html",lambda: app("webify"),"Internet")
 OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
 OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
 OWN["tasks"] = ("Task-Manager","utilities-system-monitor",lambda: app("tasks"),"System")
@@ -247,6 +248,8 @@ def rebuild():
     return False
 if not load()["migrated"]:   # neue Update-Verwaltung einmalig auf den Desktop legen
     save(desktop=load()["desktop"] + ["updates"], migrated=1)
+if load()["migrated"] < 2:
+    save(desktop=load()["desktop"] + ["webify"], migrated=2)
 wall = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(scr, wall, 700)
 rebuild()
 for sig in ("window-opened", "window-closed", "active-window-changed"): ws.connect(sig, refresh)
