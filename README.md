@@ -14,3 +14,5 @@ Schlanke Linux-Distribution (Ubuntu-Basis, ohne Snap) mit eigenem Desktop im Cin
 
 ## Selbst bauen
 GitHub Actions baut das Image (`.github/workflows/build.yml`).
+
+- **Webify**: WYSIWYG-Editor für HTML und CSS
