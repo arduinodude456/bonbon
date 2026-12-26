@@ -15,7 +15,7 @@
 #define MAXC 128
 typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore; } C;
 static Display *d; static Window root, check; static int sw, sh, n; static C c[MAXC]; static Window active;
-static XftFont *font; static Window dock, ghost; static Cursor cur[16];
+static XftFont *font, *cjk; static Window dock, ghost; static Cursor cur[16];
 /* Arbeitsbereich: Bildschirm ohne Leiste (oben oder unten) */
 static void area(int *ay,int *ah){ XWindowAttributes a; *ay=0; *ah=sh; if(dock&&XGetWindowAttributes(d,dock,&a)&&a.map_state==IsViewable){ if(a.y<sh/2){ *ay=a.y+a.height; *ah=sh-*ay; } else *ah=a.y; } }
 /* snap: 1 voll, 2 links, 3 rechts, 4-7 Ecken (ol, or, ul, ur) */
@@ -40,7 +40,8 @@ static void draw(C *k){
   char *nm=0; unsigned char *p=0; Atom t; int f; unsigned long num,left;
   if(XGetWindowProperty(d,k->win,A[NAME],0,256,False,A[UTF8],&t,&f,&num,&left,&p)==Success&&p&&num) nm=(char*)p; else XFetchName(d,k->win,&nm);
   if(nm){ XRectangle r={0,0,fw>112?fw-112:1,TH}; XftDrawSetClipRectangles(x,0,0,&r,1);
-    XftDrawStringUtf8(x,&col,font,12,21,(FcChar8*)nm,strlen(nm)); XftDrawSetClip(x,0); }
+    XftFont *f=font; for(const unsigned char *c=(const unsigned char*)nm;*c;c++) if(*c>=0xE3){ f=cjk; break; } /* Chinesisch */
+    XftDrawStringUtf8(x,&col,f,12,21,(FcChar8*)nm,strlen(nm)); XftDrawSetClip(x,0); }
   if(p) XFree(p); if(nm&&(char*)p!=nm) XFree(nm);
   XSetLineAttributes(d,g,2,LineSolid,CapRound,JoinRound); XSetForeground(d,g,on?0xf0f0f0:0xa0a0a0);
   int cx=fw-18, cy=TH/2+1;
@@ -123,6 +124,7 @@ int main(void){
   if(!(d=XOpenDisplay(0))) return 1; XSetErrorHandler(err); root=DefaultRootWindow(d); sw=DisplayWidth(d,0); sh=DisplayHeight(d,0);
   for(int i=0;i<17;i++) A[i]=XInternAtom(d,an[i],False);
   font=XftFontOpenName(d,0,"Ubuntu:size=11:weight=medium");
+  cjk=XftFontOpenName(d,0,"Noto Sans CJK SC:size=11"); if(!cjk) cjk=font;
   XSelectInput(d,root,SubstructureRedirectMask|SubstructureNotifyMask);
   XDefineCursor(d,root,XCreateFontCursor(d,XC_left_ptr));
   check=XCreateSimpleWindow(d,root,-1,-1,1,1,0,0,0);

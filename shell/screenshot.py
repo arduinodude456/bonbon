@@ -2,6 +2,7 @@
 """Bildschirmfoto: screenshot.py full | area"""
 import sys, time
 from common import *
+from i18n import tr
 
 theme()
 root = Gdk.get_default_root_window()
@@ -13,8 +14,8 @@ def keep(pix):
     while os.path.exists(path): path = "%s (%d).png" % (base, i); i += 1
     try:
         pix.savev(path, "png", [], [])
-        notify("Bildschirmfoto gespeichert", "Bilder → Bildschirmfotos", "applets-screenshooter")
-    except GLib.Error as e: notify("Bildschirmfoto fehlgeschlagen", e.message, "dialog-error")
+        notify(tr("Bildschirmfoto gespeichert"), "Bilder → Bildschirmfotos", "applets-screenshooter")
+    except GLib.Error as e: notify(tr("Bildschirmfoto fehlgeschlagen"), e.message, "dialog-error")
 
 if "area" not in sys.argv:
     keep(shot); sys.exit()

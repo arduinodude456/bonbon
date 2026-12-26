@@ -3,6 +3,7 @@
 import time, getpass, signal, threading
 import notifications, edge
 from common import *
+from i18n import tr
 from desktop import Desktop
 gi.require_version("Wnck", "3.0")
 from gi.repository import Wnck
@@ -10,24 +11,24 @@ theme()
 scr = Gdk.Screen.get_default()
 def run(cmd):
     try: subprocess.Popen(cmd)
-    except FileNotFoundError: message(None, "Das Programm ist noch nicht installiert.")
+    except FileNotFoundError: message(None, tr("Das Programm ist noch nicht installiert."))
 LIVE = "boot=live" in open("/proc/cmdline").read()
-OWN = {"files": ("Dateien","system-file-manager",lambda: app("files"),"Zubehör"), "store": ("AppStore","softwarecenter",lambda: app("store"),"System"),
-    "settings": ("Einstellungen","preferences-system",lambda: app("settings"),"System"),
-    "web": ("Internet","web-browser",lambda: run(["epiphany-browser"]),"Internet"), "write": ("Schreiben","x-office-document",lambda: run(["abiword"]),"Büro"),
-    "media": ("Videos & Musik","multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),"Multimedia")}
-OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),"Internet")
-OWN["webify"] = ("Webify","text-html",lambda: app("webify"),"Internet")
-OWN["intranet"] = ("Intranet","network-server",lambda: app("intranet"),"Internet")
-OWN["sorter"] = ("Aufräumen","folder-saved-search",lambda: app("sorter"),"Zubehör")
-OWN["terminal"] = ("Terminal","utilities-terminal",lambda: app("terminal"),"System")
-OWN["updates"] = ("Update-Verwaltung","system-software-update",lambda: app("updates"),"System")
-OWN["tasks"] = ("Task-Manager","utilities-system-monitor",lambda: app("tasks"),"System")
-if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),"System")
+OWN = {"files": (tr("Dateien"),"system-file-manager",lambda: app("files"),tr("Zubehör")), "store": ("AppStore","softwarecenter",lambda: app("store"),tr("System")),
+    "settings": (tr("Einstellungen"),"preferences-system",lambda: app("settings"),tr("System")),
+    "web": (tr("Internet"),"web-browser",lambda: run(["epiphany-browser"]),tr("Internet")), "write": (tr("Schreiben"),"x-office-document",lambda: run(["abiword"]),tr("Büro")),
+    "media": (tr("Videos & Musik"),"multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),tr("Multimedia"))}
+OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),tr("Internet"))
+OWN["webify"] = ("Webify","text-html",lambda: app("webify"),tr("Internet"))
+OWN["intranet"] = ("Intranet","network-server",lambda: app("intranet"),tr("Internet"))
+OWN["sorter"] = (tr("Aufräumen"),"folder-saved-search",lambda: app("sorter"),tr("Zubehör"))
+OWN["terminal"] = (tr("Terminal"),"utilities-terminal",lambda: app("terminal"),tr("System"))
+OWN["updates"] = (tr("Update-Verwaltung"),"system-software-update",lambda: app("updates"),tr("System"))
+OWN["tasks"] = (tr("Task-Manager"),"utilities-system-monitor",lambda: app("tasks"),tr("System"))
+if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),tr("System"))
 SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
-CATS = [("Favoriten","starred"),("Alle","view-app-grid"),("Internet","applications-internet"),("Büro","applications-office"),("Multimedia","applications-multimedia"),
-    ("Spiele","applications-games"),("Grafik","applications-graphics"),("Zubehör","applications-accessories"),("System","applications-system")]
-MAP = {"Network":"Internet","Office":"Büro","AudioVideo":"Multimedia","Game":"Spiele","Graphics":"Grafik","Utility":"Zubehör","System":"System","Settings":"System"}
+CATS = [(tr("Favoriten"),"starred"),(tr("Alle"),"view-app-grid"),(tr("Internet"),"applications-internet"),(tr("Büro"),"applications-office"),(tr("Multimedia"),"applications-multimedia"),
+    (tr("Spiele"),"applications-games"),(tr("Grafik"),"applications-graphics"),(tr("Zubehör"),"applications-accessories"),(tr("System"),"applications-system")]
+MAP = {"Network":tr("Internet"),"Office":tr("Büro"),"AudioVideo":tr("Multimedia"),"Game":tr("Spiele"),"Graphics":tr("Grafik"),"Utility":tr("Zubehör"),"System":tr("System"),"Settings":tr("System")}
 def apps():
     """id -> (Name, Icon, Start, Kategorie)"""
     out = dict(OWN)
@@ -35,7 +36,7 @@ def apps():
         i = a.get_id() or ""
         if not a.should_show() or any(x in i.lower() for x in SKIP): continue
         cats = (a.get_categories() or "").split(";") if hasattr(a, "get_categories") else []
-        cat = next((MAP[c] for c in cats if c in MAP), "Zubehör")
+        cat = next((MAP[c] for c in cats if c in MAP), tr("Zubehör"))
         out[i] = (a.get_display_name(), a.get_icon(), lambda a=a: a.launch([], None), cat)
     def tracked(i, cb): return lambda: (edge.used(i), cb())
     return {i: (n, ic, tracked(i, cb), cat) for i, (n, ic, cb, cat) in out.items()}
@@ -61,19 +62,19 @@ def right(widget, entries, parent=None):
     widget.connect("button-press-event", press)
 def entries_for(i):
     c = load()
-    return [(("Von der Leiste lösen" if i in c["pinned"] else "An die Leiste heften"), lambda: toggle_list("pinned", i)),
-            (("Vom Desktop entfernen" if i in c["desktop"] else "Auf den Desktop legen"), lambda: toggle_list("desktop", i)),
-            (("Aus Favoriten entfernen" if i in c["favorites"] else "Zu den Favoriten"), lambda: toggle_list("favorites", i))]
+    return [((tr("Von der Leiste lösen") if i in c["pinned"] else tr("An die Leiste heften")), lambda: toggle_list("pinned", i)),
+            ((tr("Vom Desktop entfernen") if i in c["desktop"] else tr("Auf den Desktop legen")), lambda: toggle_list("desktop", i)),
+            ((tr("Aus Favoriten entfernen") if i in c["favorites"] else tr("Zu den Favoriten")), lambda: toggle_list("favorites", i))]
 def win(cls, hint):
     o = Gtk.Window(); o.set_decorated(False); o.set_type_hint(hint); o.get_style_context().add_class(cls); return o
 desk = win("desktop", Gdk.WindowTypeHint.DESKTOP); bar = win("panel", Gdk.WindowTypeHint.DOCK); menu = win("menu", Gdk.WindowTypeHint.POPUP_MENU)
 menu.set_keep_above(True); menu.holding = False
 # ---- Startmenü ----
-state = {"cat": "Favoriten"}
+state = {"cat": tr("Favoriten")}
 outer = Gtk.Box(orientation=1, spacing=8, margin=10)
 head = Gtk.Box(spacing=12)
 who = Gtk.Box(spacing=8); who.add(icon("avatar-default", 32)); who.add(Gtk.Label(label=getpass.getuser().capitalize())); head.add(who)
-search = Gtk.SearchEntry(placeholder_text="Apps suchen …"); head.pack_start(search, True, True, 0); outer.add(head)
+search = Gtk.SearchEntry(placeholder_text=tr("Apps suchen …")); head.pack_start(search, True, True, 0); outer.add(head)
 mid = Gtk.Box(spacing=8); catbox = Gtk.Box(orientation=1, spacing=2); catbox.set_size_request(160, -1); mid.add(catbox)
 mid.add(Gtk.Separator(orientation=1))
 lst = Gtk.Box(orientation=1, spacing=2); sc = Gtk.ScrolledWindow(hexpand=True, vexpand=True); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.add(lst); mid.pack_start(sc, True, True, 0)
@@ -82,20 +83,20 @@ def power(cmd, text):
     menu.hide()
     if confirm(None, text): run(cmd)
 foot = Gtk.Box(homogeneous=True, spacing=4)
-for t, ic, cmd, q in [("Abmelden","system-log-out",["pkill","bonbonwm"],"Abmelden?"), ("Standby","system-suspend",["systemctl","suspend"],"In den Standby gehen?"),
-        ("Neustart","system-reboot",["systemctl","reboot"],"Jetzt neu starten?"), ("Aus","system-shutdown",["systemctl","poweroff"],"Jetzt ausschalten?")]:
+for t, ic, cmd, q in [(tr("Abmelden"),"system-log-out",["pkill","bonbonwm"],tr("Abmelden?")), (tr("Standby"),"system-suspend",["systemctl","suspend"],tr("In den Standby gehen?")),
+        ("Neustart","system-reboot",["systemctl","reboot"],tr("Jetzt neu starten?")), (tr("Aus"),"system-shutdown",["systemctl","poweroff"],tr("Jetzt ausschalten?"))]:
     foot.add(button(t, ic, lambda c=cmd, q=q: power(c, q), 22))
 outer.add(foot); menu.add(outer)
 def fill(*_):
     for c in lst.get_children(): c.destroy()
     q = search.get_text().lower(); all_ = apps(); fav = load()["favorites"]
     ids = sorted(all_, key=lambda i: all_[i][0].lower())
-    if not q and state["cat"] == "Favoriten": ids = [i for i in fav if i in all_]
+    if not q and state["cat"] == tr("Favoriten"): ids = [i for i in fav if i in all_]
     for i in ids:
         n, ic, cb, cat = all_[i]
         if q:
             if q not in n.lower(): continue
-        elif state["cat"] not in ("Alle", "Favoriten", cat): continue
+        elif state["cat"] not in (tr("Alle"), tr("Favoriten"), cat): continue
         b = button(n, img(ic, 30), lambda cb=cb: (menu.hide(), cb())); right(b, lambda i=i: entries_for(i), menu); lst.add(b)
     lst.show_all()
 catbuttons = {}
@@ -119,7 +120,7 @@ menu.connect("hide", lambda *_: closed_at.__setitem__(0, time.monotonic()))
 def toggle():
     if menu.get_visible(): menu.hide(); return
     if time.monotonic() - closed_at[0] < 0.3: return    # gerade erst durch denselben Klick geschlossen
-    place_menu(); search.set_text(""); menu.show_all(); pick("Favoriten"); menu.present(); search.grab_focus()
+    place_menu(); search.set_text(""); menu.show_all(); pick(tr("Favoriten")); menu.present(); search.grab_focus()
 menu.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (menu.hide() or True))
 def lost(*_):
     def later():
@@ -149,18 +150,18 @@ def refresh(*_):
         name = w.get_name()
         b = button(name if len(name) < 20 else name[:18] + "…", Gtk.Image.new_from_pixbuf(w.get_mini_icon()), click)
         if w == ws.get_active_window(): b.get_style_context().add_class("active")
-        right(b, lambda w=w: [("Maximieren", w.maximize), ("Minimieren", w.minimize), ("Schließen", lambda: w.close(Gtk.get_current_event_time()))])
+        right(b, lambda w=w: [(tr("Maximieren"), w.maximize), (tr("Minimieren"), w.minimize), (tr("Schließen"), lambda: w.close(Gtk.get_current_event_time()))])
         tasks.add(b)
     tasks.show_all()
 def icon_menu(e, d, i):
     if len(d.sel) > 1:
         def remove():
             save(desktop=[x for x in load()["desktop"] if x not in d.sel]); GLib.idle_add(rebuild)
-        context(e, [("%d Elemente öffnen" % len(d.sel), lambda: [d.items[k][1]() for k in d.sel]), ("Vom Desktop entfernen", remove)])
-    else: context(e, [("Öffnen", d.items[i][1])] + entries_for(i))
+        context(e, [("%d Elemente öffnen" % len(d.sel), lambda: [d.items[k][1]() for k in d.sel]), (tr("Vom Desktop entfernen"), remove)])
+    else: context(e, [(tr("Öffnen"), d.items[i][1])] + entries_for(i))
 def desk_menu(e, d):
-    context(e, [("Symbole anordnen", d.arrange), ("Alle auswählen", lambda: d.select(d.items)),
-        ("Hintergrund ändern …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Hintergrund"]))])
+    context(e, [(tr("Symbole anordnen"), d.arrange), (tr("Alle auswählen"), lambda: d.select(d.items)),
+        (tr("Hintergrund ändern …"), lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Hintergrund"]))])
 # ---- Kalender und Schnellregler ----
 pop = {"win": None, "name": "", "closed": 0.0}
 def close_popup(*_):
@@ -207,19 +208,19 @@ def quick(box):
     tiles = Gtk.Box(spacing=8, homogeneous=True); box.add(tiles)
     radio = output("nmcli", "radio", "wifi")
     if radio:
-        wifi, _, wsub = tile("network-wireless-symbolic", "WLAN", "An" if radio == "enabled" else "Aus", radio == "enabled")
+        wifi, _, wsub = tile("network-wireless-symbolic", "WLAN", tr("An") if radio == "enabled" else tr("Aus"), radio == "enabled")
         def set_wifi(b):
-            wsub.set_text("An" if b.get_active() else "Aus"); output("nmcli", "radio", "wifi", "on" if b.get_active() else "off")
+            wsub.set_text(tr("An") if b.get_active() else tr("Aus")); output("nmcli", "radio", "wifi", "on" if b.get_active() else "off")
         wifi.connect("toggled", set_wifi); tiles.add(wifi)
     v = output("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@").split()
     sound = len(v) > 1
     if sound:
         muted = "[MUTED]" in v
-        mute, mpic, msub = tile("audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", "Ton", "Stumm" if muted else "An", not muted)
+        mute, mpic, msub = tile("audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", tr("Ton"), tr("Stumm") if muted else tr("An"), not muted)
         tiles.add(mute)
-    modes = {"off": "Aus", "on": "An", "auto": "20–7 Uhr"}
-    night, _, nsub = tile("weather-clear-night-symbolic", "Nachtlicht", modes[load()["night"]], False, Gtk.Button)
-    night.set_tooltip_text("Klicken wechselt: Aus, An, abends")
+    modes = {"off": tr("Aus"), "on": tr("An"), "auto": tr("20–7 Uhr")}
+    night, _, nsub = tile("weather-clear-night-symbolic", tr("Nachtlicht"), modes[load()["night"]], False, Gtk.Button)
+    night.set_tooltip_text(tr("Klicken wechselt: Aus, An, abends"))
     def mark():
         c = night.get_style_context(); (c.remove_class if load()["night"] == "off" else c.add_class)("on")
     def next_night(_):
@@ -228,25 +229,25 @@ def quick(box):
     night.connect("clicked", next_night); mark(); tiles.add(night)
     card = Gtk.Box(orientation=1, spacing=4); card.get_style_context().add_class("sliders"); box.add(card)
     if sound:
-        vpic = slider(card, "audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", "Lautstärke", 0, round(float(v[1]) * 100),
+        vpic = slider(card, "audio-volume-muted-symbolic" if muted else "audio-volume-high-symbolic", tr("Lautstärke"), 0, round(float(v[1]) * 100),
             lambda x: output("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % x))
         def set_mute(b):
             off = not b.get_active(); ic = "audio-volume-muted-symbolic" if off else "audio-volume-high-symbolic"
-            msub.set_text("Stumm" if off else "An")
+            msub.set_text(tr("Stumm") if off else tr("An"))
             for pic in (mpic, vpic): pic.set_from_icon_name(ic, Gtk.IconSize.DIALOG)
             output("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if off else "0")
         mute.connect("toggled", set_mute)
-    else: card.add(Gtk.Label(label="Kein Lautsprecher gefunden"))
+    else: card.add(Gtk.Label(label=tr("Kein Lautsprecher gefunden")))
     hw = output("brightnessctl", "-m").split(",")
     if len(hw) > 3 and hw[1] == "backlight":
-        slider(card, "display-brightness-symbolic", "Helligkeit", 5, int(hw[3].rstrip("%")), lambda x: output("brightnessctl", "set", "%d%%" % x))
+        slider(card, "display-brightness-symbolic", tr("Helligkeit"), 5, int(hw[3].rstrip("%")), lambda x: output("brightnessctl", "set", "%d%%" % x))
     else:   # PC-Monitor: per Farbkurve abdunkeln
         def dim(x): save(brightness=x); apply_screen()
-        slider(card, "display-brightness-symbolic", "Helligkeit", 30, load()["brightness"], dim)
+        slider(card, "display-brightness-symbolic", tr("Helligkeit"), 30, load()["brightness"], dim)
     foot = Gtk.Box(spacing=8, homogeneous=True); box.add(foot)
     def shot(): close_popup(); GLib.timeout_add(300, lambda: run([sys.executable, os.path.join(BASE, "shell", "screenshot.py"), "area"]))
-    foot.add(button("Bildschirmfoto", "applets-screenshooter", shot, 18))
-    foot.add(button("Einstellungen", "preferences-system", lambda: (close_popup(), app("settings")), 18))
+    foot.add(button(tr("Bildschirmfoto"), "applets-screenshooter", shot, 18))
+    foot.add(button(tr("Einstellungen"), "preferences-system", lambda: (close_popup(), app("settings")), 18))
     for b in foot.get_children(): b.get_child().set_halign(Gtk.Align.CENTER)
 def rebuild():
     global tasks, clock
@@ -265,18 +266,18 @@ def rebuild():
     bar.set_size_request(W, P); bar.resize(W, P); bar.move(0, 0 if c["panel_top"] else H-P)
     row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
     lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, ic_size+2, ic_size+2))
-    start = button("Menü" if c["menu_label"] else "", lg, toggle); row.add(start)
+    start = button(tr("Menü") if c["menu_label"] else "", lg, toggle); row.add(start)
     for i in c["pinned"]:
         if i not in all_: continue
         n, ic, cb, _ = all_[i]; b = button("", img(ic, ic_size), cb); b.set_tooltip_text(n)
-        right(b, lambda i=i: [("Nach links", lambda: move(i, -1)), ("Nach rechts", lambda: move(i, 1))] + entries_for(i)); row.add(b)
+        right(b, lambda i=i: [(tr("Nach links"), lambda: move(i, -1)), (tr("Nach rechts"), lambda: move(i, 1))] + entries_for(i)); row.add(b)
     row.add(Gtk.Separator(orientation=1, margin=8))
     tasks = Gtk.Box(spacing=3); row.pack_start(tasks, True, True, 0)
-    clock = Gtk.Label(); cb = Gtk.Button(); cb.add(clock); cb.set_tooltip_text("Kalender")
+    clock = Gtk.Label(); cb = Gtk.Button(); cb.add(clock); cb.set_tooltip_text(tr("Kalender"))
     cb.connect("clicked", lambda *_: popup("calendar", calendar)); row.pack_end(cb, False, False, 0)
     qb = button("", "audio-volume-high", lambda: popup("quick", quick), 20); qb.get_accessible().set_name("Schnellregler"); row.pack_end(qb, False, False, 0)
     ev = Gtk.EventBox(); ev.add(row)
-    right(ev, lambda: [("Task-Manager", lambda: app("tasks")), ("Leiste bearbeiten …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
+    right(ev, lambda: [(tr("Task-Manager"), lambda: app("tasks")), (tr("Leiste bearbeiten …"), lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Leiste"])),
         ("Leiste nach %s" % ("unten" if load()["panel_top"] else "oben"), lambda: (save(panel_top=not load()["panel_top"]), GLib.idle_add(rebuild)))])
     bar.add(ev); bar.show_all(); tick(); refresh(); menu.hide()
     return False

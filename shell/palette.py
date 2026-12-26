@@ -2,6 +2,7 @@
 """Windows+Leertaste: Fensteruebersicht, Befehle und „Ich will …" mit lokaler KI"""
 import cairo, json, math, re, time, signal, threading, difflib, shlex, shutil, urllib.request
 from common import *
+from i18n import tr
 import sorter
 gi.require_version("Wnck", "3.0"); gi.require_version("GdkX11", "3.0")
 from gi.repository import Wnck, GdkX11
@@ -12,19 +13,19 @@ def sh(*c): return lambda: subprocess.Popen(list(c))
 def py(name, *a): return lambda: subprocess.Popen([sys.executable, os.path.join(BASE, "shell", name + ".py"), *a])
 SINK = "@DEFAULT_AUDIO_SINK@"
 COMMANDS = {
-    "leiser": ("Ton leiser", "ton leiser", sh("wpctl", "set-volume", SINK, "10%-")),
-    "lauter": ("Ton lauter", "ton lauter", sh("wpctl", "set-volume", "-l", "1.0", SINK, "10%+")),
-    "stumm": ("Ton aus / an", "ton stumm|ton aus|ton an", sh("wpctl", "set-mute", SINK, "toggle")),
-    "wlan_aus": ("WLAN ausschalten", "wlan aus|internet aus", sh("nmcli", "radio", "wifi", "off")),
-    "wlan_an": ("WLAN einschalten", "wlan an|internet an", sh("nmcli", "radio", "wifi", "on")),
-    "foto": ("Bildschirmfoto", "bildschirmfoto|screenshot", py("screenshot", "area")),
-    "aufraeumen": ("Dateien aufräumen", "aufräumen|dateien sortieren", py("sorter")),
-    "einstellungen": ("Einstellungen", "einstellungen", py("settings")),
-    "dateien": ("Dateien öffnen", "dateien|ordner öffnen", py("files")),
-    "terminal": ("Terminal", "terminal|konsole", py("terminal")),
-    "standby": ("Standby", "standby|schlafen", sh("systemctl", "suspend")),
-    "neustart": ("Neu starten", "neustart|neu starten", sh("systemctl", "reboot")),
-    "aus": ("PC ausschalten", "ausschalten|herunterfahren|pc aus|pc ausschalten", sh("systemctl", "poweroff")),
+    "leiser": (tr("Ton leiser"), "ton leiser", sh("wpctl", "set-volume", SINK, "10%-")),
+    "lauter": (tr("Ton lauter"), "ton lauter", sh("wpctl", "set-volume", "-l", "1.0", SINK, "10%+")),
+    "stumm": (tr("Ton aus / an"), "ton stumm|ton aus|ton an", sh("wpctl", "set-mute", SINK, "toggle")),
+    "wlan_aus": (tr("WLAN ausschalten"), "wlan aus|internet aus", sh("nmcli", "radio", "wifi", "off")),
+    "wlan_an": (tr("WLAN einschalten"), "wlan an|internet an", sh("nmcli", "radio", "wifi", "on")),
+    "foto": (tr("Bildschirmfoto"), "bildschirmfoto|screenshot", py("screenshot", "area")),
+    "aufraeumen": (tr("Dateien aufräumen"), "aufräumen|dateien sortieren", py("sorter")),
+    "einstellungen": (tr("Einstellungen"), "einstellungen", py("settings")),
+    "dateien": (tr("Dateien öffnen"), "dateien|ordner öffnen", py("files")),
+    "terminal": (tr("Terminal"), "terminal|konsole", py("terminal")),
+    "standby": (tr("Standby"), "standby|schlafen", sh("systemctl", "suspend")),
+    "neustart": (tr("Neu starten"), "neustart|neu starten", sh("systemctl", "reboot")),
+    "aus": (tr("PC ausschalten"), "ausschalten|herunterfahren|pc aus|pc ausschalten", sh("systemctl", "poweroff")),
 }
 ASK = ("standby", "neustart", "aus")
 # verschiedene Woerter, gleiche Bedeutung (wirkt auch ohne KI)
@@ -36,7 +37,7 @@ def match(text):
     q = norm(text); scored = []
     for i, (title, phrases, _) in COMMANDS.items():
         best = 0
-        for p in phrases.split("|"):
+        for p in [*phrases.split("|"), tr(title)]:
             p = norm(p)
             s = 1.0 if q == p or sorted(q.split()) == sorted(p.split()) else 0.8 if len(q) > 1 and p.startswith(q) else difflib.SequenceMatcher(None, q, p).ratio() * 0.9
             best = max(best, s)
@@ -46,14 +47,14 @@ def match(text):
 # ---- „Ich will …": Arbeitsplaetze ----
 # Fenster: [Programm, Platz]; Plaetze: full, left, right, right_top, right_bottom. {ordner} und {datei} werden ersetzt
 DEFAULTS_R = {
-    "website": {"titel": "Website programmieren", "worte": "website webseite homepage html", "ordner": "Dokumente/Websites", "datei": "index.html",
+    "website": {"titel": tr("Website programmieren"), "worte": "website webseite homepage html web retejon situm 网站", "ordner": "Dokumente/Websites", "datei": "index.html",
         "inhalt": "<!doctype html>\n<html lang=\"de\">\n<meta charset=\"utf-8\">\n<title>Meine Seite</title>\n<h1>Hallo!</h1>\n</html>\n",
         "fenster": [["geany -i {datei}", "left"], ["epiphany-browser --new-window {datei}", "right_top"], ["@files {ordner}", "right_bottom"]]},
-    "python": {"titel": "Python programmieren", "worte": "python programmieren skript code", "ordner": "Dokumente/Python", "datei": "main.py",
+    "python": {"titel": tr("Python programmieren"), "worte": "python programmieren skript code programar programi 编程", "ordner": "Dokumente/Python", "datei": "main.py",
         "inhalt": "print(\"Hallo\")\n", "fenster": [["geany -i {datei}", "left"], ["@terminal", "right_top"], ["@files {ordner}", "right_bottom"]]},
-    "schreiben": {"titel": "Text schreiben", "worte": "text schreiben aufsatz brief", "ordner": "Dokumente/Texte",
+    "schreiben": {"titel": tr("Text schreiben"), "worte": "text schreiben aufsatz brief write escribir skribi scribere 写", "ordner": "Dokumente/Texte",
         "fenster": [["abiword", "left"], ["epiphany-browser --new-window https://de.wikipedia.org", "right"]]},
-    "recherche": {"titel": "Recherchieren", "worte": "recherchieren hausaufgaben lernen referat",
+    "recherche": {"titel": tr("Recherchieren"), "worte": "recherchieren hausaufgaben lernen referat research homework investigar esplori 作业",
         "fenster": [["epiphany-browser --new-window https://de.wikipedia.org", "left"], ["abiword", "right"]]},
 }
 def recipes():
@@ -65,7 +66,7 @@ def recipes():
     except ValueError: pass
     return DEFAULTS_R
 def recipe_match(text):
-    words = set(re.findall(r"[\wäöüß]+", text.lower()))
+    words = set(re.findall(r"[a-zäöüß]+|网站|编程|写|作业", text.lower()))
     best = max(recipes().items(), key=lambda kv: len(words & set(kv[1]["worte"].split())))
     return best[0] if words & set(best[1]["worte"].split()) else None
 
@@ -138,7 +139,7 @@ class Palette(Gtk.Window):
         self.get_style_context().add_class("palette"); self.set_default_size(W, H); self.move(0, 0); self.set_app_paintable(True)
         thumbs = self.thumbs(W)   # vor dem Anzeigen aufnehmen
         box = Gtk.Box(orientation=1, spacing=14, margin=40); self.add(box)
-        self.entry = Gtk.Entry(placeholder_text="Befehl, App oder „Ich will …“", halign=3, width_chars=38); box.add(self.entry)
+        self.entry = Gtk.Entry(placeholder_text=tr("Befehl, App oder „Ich will …“"), halign=3, width_chars=38); box.add(self.entry)
         self.result = Gtk.Label(); box.add(self.result)
         sc = Gtk.ScrolledWindow(); sc.add(thumbs); box.pack_start(sc, True, True, 0)
         self.entry.connect("changed", self.typed); self.entry.connect("activate", self.enter)
@@ -185,7 +186,7 @@ class Palette(Gtk.Window):
         return title, do
     def find(self, text):
         """(Anzeige, Aktion) nach festen Regeln, sonst None"""
-        if re.match(r"\s*ich (will|möchte)\b", text.lower()):
+        if re.match(r"\s*(ich (will|möchte)\b|i want\b|quiero\b|mi volas\b|volo\b|我想|我要)", text.lower()):
             k = recipe_match(text); return (recipes()[k]["titel"], lambda: build(k)) if k else None
         m = match(text)
         if m and m[0][0] >= 0.8: return self.command(m[0][1])
@@ -194,22 +195,22 @@ class Palette(Gtk.Window):
         return self.command(m[0][1]) if m else None
     def typed(self, e):
         text = e.get_text(); self.hit = self.find(text) if text.strip() else None
-        self.result.set_text("⏎  " + self.hit[0] if self.hit else "⏎  KI fragen" if text.strip() and sorter.installed() else "")
+        self.result.set_text("⏎  " + self.hit[0] if self.hit else tr("⏎  KI fragen") if text.strip() and sorter.installed() else "")
     def enter(self, e):
         text = e.get_text().strip()
         if self.hit: return self.go(self.hit[1])
         if not text: return
         if not sorter.installed(): return self.result.set_text("Nicht erkannt. Die KI kannst du in „Aufräumen“ laden.")
-        self.result.set_text("Die KI überlegt …"); want = text.lower().startswith(("ich will", "ich möchte"))
+        self.result.set_text(tr("Die KI überlegt …")); want = text.lower().startswith(("ich will", "ich möchte", "i want", "quiero", "mi volas", "volo", "我想", "我要"))
         options = {k: r["titel"] for k, r in recipes().items()} if want else {i: v[0] for i, v in COMMANDS.items()}
         def work():
             try: k = self.ai.choose(text, options)
             except Exception: k = None
             def done():
                 if self.closing or e.get_text().strip() != text: return
-                if not k: return self.result.set_text("Dazu habe ich nichts Passendes.")
+                if not k: return self.result.set_text(tr("Dazu habe ich nichts Passendes."))
                 # KI kann sich irren: erst zeigen, zweites Enter fuehrt aus
-                self.hit = (options[k], (lambda: build(k)) if want else self.command(k)[1]); self.result.set_text("Meintest du „%s“?  ⏎" % options[k])
+                self.hit = (options[k], (lambda: build(k)) if want else self.command(k)[1]); self.result.set_text(tr("Meintest du „%s“?  ⏎") % options[k])
                 if not want and k in ("leiser", "lauter", "stumm"): self.go(self.hit[1])
             GLib.idle_add(done)
         threading.Thread(target=work, daemon=True).start()

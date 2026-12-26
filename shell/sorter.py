@@ -2,6 +2,7 @@
 """Aufräumen: lose Dateien mit einer kleinen lokalen KI sortieren, mit Rückgängig"""
 import json, time, shutil, tarfile, hashlib, threading, urllib.request
 from common import *
+from i18n import tr
 HOME = os.path.expanduser("~"); KI = os.path.join(CONF, "ki"); LOG = os.path.join(CONF, "sorter.json")
 LLAMA = "b12774"; SERVER = os.path.join(KI, "llama-" + LLAMA, "llama-server"); MODEL = os.path.join(KI, "modell.gguf")
 FILES = [("https://github.com/ggml-org/llama.cpp/releases/download/%s/llama-%s-bin-ubuntu-x64.tar.gz" % (LLAMA, LLAMA), os.path.join(KI, "llama.tar.gz"),
@@ -116,12 +117,12 @@ def with_ai(progress):
         return plan(ask, lambda n: progress("Lese " + n))
     finally: p.terminate()
 def main():
-    win = window("Aufräumen", 700, 520); box = Gtk.Box(orientation=1, spacing=10, margin=16); win.add(box)
+    win = window(tr("Aufräumen"), 700, 520); box = Gtk.Box(orientation=1, spacing=10, margin=16); win.add(box)
     status = Gtk.Label(xalign=0, wrap=True); box.add(status)
     store = Gtk.ListStore(bool, str, str, str); view = Gtk.TreeView(model=store)
     tick = Gtk.CellRendererToggle(); tick.connect("toggled", lambda _, p: store[p].__setitem__(0, not store[p][0]))
     view.append_column(Gtk.TreeViewColumn("", tick, active=0))
-    for i, t in ((1, "Datei"), (2, "Neuer Ordner")):
+    for i, t in ((1, tr("Datei")), (2, tr("Neuer Ordner"))):
         c = Gtk.TreeViewColumn(t, Gtk.CellRendererText(ellipsize=3), text=i); c.set_expand(True); view.append_column(c)
     sc = Gtk.ScrolledWindow(); sc.add(view); box.pack_start(sc, True, True, 0)
     bar = Gtk.Box(spacing=8); box.add(bar); moves = []
@@ -144,19 +145,19 @@ def main():
         def show(found):
             moves[:] = found
             for src, dst in found: store.append([True, os.path.relpath(src, HOME), os.path.relpath(os.path.dirname(dst), HOME), src])
-            status.set_text("%d Dateien zum Sortieren. Noch wurde nichts verschoben." % len(found) if found else "Alles aufgeräumt."); refresh()
+            status.set_text(tr("%d Dateien zum Sortieren. Noch wurde nichts verschoben.") % len(found) if found else tr("Alles aufgeräumt.")); refresh()
         background(lambda: with_ai(say) if installed() else plan(None), show)
     def go():
         chosen = [m for m, row in zip(moves, store) if row[0]]
         n, bad = apply(chosen); store.clear(); refresh()
-        status.set_text("%d Dateien verschoben." % n + (" %d nicht möglich." % bad if bad else ""))
+        status.set_text(tr("%d Dateien verschoben.") % n + (" %d nicht möglich." % bad if bad else ""))
     def back():
         n, bad = undo(); store.clear(); refresh()
-        status.set_text("%d Dateien zurückgelegt." % n + (" %d wurden inzwischen geändert oder verschoben." % bad if bad else ""))
+        status.set_text(tr("%d Dateien zurückgelegt.") % n + (" %d wurden inzwischen geändert oder verschoben." % bad if bad else ""))
     def get():
         if confirm(win, "Die KI einmalig herunterladen (ca. 420 MB)?"): background(lambda: download(say), lambda _: (status.set_text("KI ist bereit."), scan()))
-    look_b = button("Vorschau", "view-refresh", scan, 18); go_b = button("Sortieren", "object-select", go, 18); go_b.get_style_context().add_class("suggested-action")
-    undo_b = button("Rückgängig", "edit-undo", back, 18); ki_b = button("KI laden", "folder-download", get, 18)
+    look_b = button(tr("Vorschau"), "view-refresh", scan, 18); go_b = button(tr("Sortieren"), "object-select", go, 18); go_b.get_style_context().add_class("suggested-action")
+    undo_b = button(tr("Rückgängig"), "edit-undo", back, 18); ki_b = button(tr("KI laden"), "folder-download", get, 18)
     for b in (look_b, ki_b): bar.pack_start(b, False, False, 0)
     for b in (go_b, undo_b): bar.pack_end(b, False, False, 0)
     status.set_text("„Vorschau“ zeigt, was wohin käme." + ("" if installed() else " Ohne KI wird nur nach Dateityp sortiert."))

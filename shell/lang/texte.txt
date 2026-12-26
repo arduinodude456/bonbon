@@ -1,0 +1,188 @@
+Himbeere|Raspberry|Frambuesa|Frambo|覆盆子|Rubus idaeus
+Blaubeere|Blueberry|Arándano|Mirtelo|蓝莓|Vaccinium
+Apfel|Apple|Manzana|Pomo|苹果|Malum
+Orange|Orange|Naranja|Oranĝo|橙子|Aurantium
+Traube|Grape|Uva|Vinbero|葡萄|Uva
+Minze|Mint|Menta|Mento|薄荷|Mentha
+Lakritz|Liquorice|Regaliz|Glicirizo|甘草|Glycyrrhiza
+Offen|Open|Abiertas|Malfermaj|已打开|Aperta
+Zuletzt benutzt|Recently used|Usadas recientemente|Laste uzitaj|最近使用|Nuper adhibita
+Orte|Places|Lugares|Lokoj|位置|Loci
+Funktionen|Actions|Funciones|Funkcioj|功能|Munera
+Papierkorb|Trash|Papelera|Rubujo|回收站|Quisquiliae
+Lautstärke|Volume|Volumen|Laŭteco|音量|Sonus
+Persönlich|Home|Carpeta personal|Hejmo|主文件夹|Domus
+Bildschirmfoto|Screenshot|Captura de pantalla|Ekrankopio|截图|Imago scrinii
+Einstellungen|Settings|Ajustes|Agordoj|设置|Optiones
+Standby|Suspend|Suspender|Dormeti|待机|Quies
+In den Standby gehen?|Suspend now?|¿Suspender ahora?|Ĉu dormeti nun?|现在待机吗？|Visne quiescere?
+Dateien|Files|Archivos|Dosieroj|文件|Documenta
+Name|Name|Nombre|Nomo|名称|Nomen
+Zurück|Back|Atrás|Reen|后退|Retro
+Vor|Forward|Adelante|Antaŭen|前进|Porro
+Hoch|Up|Subir|Supren|上一级|Sursum
+Neuer Ordner|New folder|Nueva carpeta|Nova dosierujo|新建文件夹|Novus capsarius
+Einfügen|Paste|Pegar|Alglui|粘贴|Inserere
+Symbole / Liste|Icons / list|Iconos / lista|Piktogramoj / listo|图标 / 列表|Imagines / index
+Versteckte Dateien|Hidden files|Archivos ocultos|Kaŝitaj dosieroj|隐藏文件|Documenta occulta
+Papierkorb leeren|Empty trash|Vaciar papelera|Malplenigi rubujon|清空回收站|Quisquilias vacuare
+Neue Textdatei|New text file|Nuevo archivo de texto|Nova tekstdosiero|新建文本文件|Novus textus
+Umbenennen|Rename|Renombrar|Alinomi|重命名|Nomen mutare
+Papierkorb endgültig leeren?|Permanently empty the trash?|¿Vaciar la papelera definitivamente?|Ĉu definitive malplenigi la rubujon?|永久清空回收站？|Quisquiliasne in perpetuum delere?
+Als ZIP packen|Compress to ZIP|Comprimir en ZIP|Paki kiel ZIP|压缩为 ZIP|In ZIP comprimere
+Größe / Datum|Size / date|Tamaño / fecha|Grando / dato|大小 / 日期|Magnitudo / dies
+Filtern …|Filter …|Filtrar …|Filtri …|筛选…|Excernere …
+Schreibtisch|Desktop|Escritorio|Labortablo|桌面|Mensa
+%d ausgewählt|%d selected|%d seleccionados|%d elektitaj|已选择 %d 项|%d electa
+%d Elemente|%d items|%d elementos|%d eroj|%d 个项目|%d res
+   ·   %s frei|   ·   %s free|   ·   %s libres|   ·   %s liberaj|   ·   可用 %s|   ·   %s vacant
+Ordner nicht gefunden.|Folder not found.|Carpeta no encontrada.|Dosierujo ne trovita.|找不到文件夹。|Capsarius non inventus.
+Den Namen gibt es schon.|That name already exists.|Ese nombre ya existe.|Tiu nomo jam ekzistas.|该名称已存在。|Nomen iam exstat.
+Eigenschaften|Properties|Propiedades|Ecoj|属性|Proprietates
+Laufwerke|Drives|Unidades|Diskoj|驱动器|Disci
+%d Element(e) endgültig löschen?|Permanently delete %d item(s)?|¿Borrar %d elemento(s) definitivamente?|Ĉu definitive forigi %d ero(j)n?|永久删除 %d 个项目？|%d res in perpetuum delere?
+Öffnen|Open|Abrir|Malfermi|打开|Aperire
+Kopieren|Copy|Copiar|Kopii|复制|Exscribere
+Ausschneiden|Cut|Cortar|Eltondi|剪切|Exsecare
+In den Papierkorb|Move to trash|Mover a la papelera|Al la rubujo|移到回收站|In quisquilias
+Endgültig löschen|Delete permanently|Borrar definitivamente|Definitive forigi|永久删除|In perpetuum delere
+Auswerfen|Eject|Expulsar|Elĵeti|弹出|Eicere
+Öffnen mit …|Open with …|Abrir con …|Malfermi per …|打开方式…|Aperire cum …
+Hier entpacken|Extract here|Extraer aquí|Malpaki ĉi tie|解压到此处|Hic explicare
+Ordner|Folder|Carpeta|Dosierujo|文件夹|Capsarius
+Internet|Internet|Internet|Interreto|互联网|Interrete
+Aufräumen|Tidy up|Ordenar|Ordigi|整理|Ordinare
+Zubehör|Accessories|Accesorios|Akcesoraĵoj|附件|Instrumenta
+Update-Verwaltung|Update manager|Gestor de actualizaciones|Ĝisdatigoj|更新管理器|Renovationes
+Task-Manager|Task manager|Administrador de tareas|Taskmastrumilo|任务管理器|Procurator operum
+Büro|Office|Oficina|Oficejo|办公|Officina
+Multimedia|Multimedia|Multimedia|Plurmedio|多媒体|Multimedia
+Spiele|Games|Juegos|Ludoj|游戏|Ludi
+Grafik|Graphics|Gráficos|Grafiko|图形|Picturae
+Favoriten|Favourites|Favoritos|Preferataj|收藏|Dilecta
+Schreiben|Writer|Escribir|Skribi|写作|Scribere
+Videos & Musik|Videos & music|Vídeos y música|Videoj kaj muziko|视频和音乐|Pelliculae et musica
+Alle|All|Todas|Ĉiuj|全部|Omnia
+Apps suchen …|Search apps …|Buscar aplicaciones …|Serĉi programojn …|搜索应用…|Programmata quaerere …
+Abmelden|Log out|Cerrar sesión|Adiaŭi|注销|Exire
+Abmelden?|Log out?|¿Cerrar sesión?|Ĉu adiaŭi?|确定注销？|Visne exire?
+Jetzt neu starten?|Restart now?|¿Reiniciar ahora?|Ĉu restartigi nun?|现在重启？|Visne iterum incipere?
+Aus|Off|Apagado|Malŝaltita|关|Exstinctum
+An|On|Encendido|Ŝaltita|开|Accensum
+Jetzt ausschalten?|Shut down now?|¿Apagar ahora?|Ĉu malŝalti nun?|现在关机？|Visne nunc exstinguere?
+20–7 Uhr|8 pm–7 am|20–7 h|20–7 h|20–7 点|hora XX–VII
+Nachtlicht|Night light|Luz nocturna|Nokta lumo|夜间模式|Lux nocturna
+Klicken wechselt: Aus, An, abends|Click to cycle: off, on, evenings|Clic: apagado, encendido, noche|Klaku: for, ŝaltita, vespere|点击切换：关、开、晚上|Preme: exstinctum, accensum, vesperi
+Kalender|Calendar|Calendario|Kalendaro|日历|Calendarium
+Ton|Sound|Sonido|Sono|声音|Sonus
+Stumm|Muted|Silencio|Muta|静音|Tacitum
+Helligkeit|Brightness|Brillo|Heleco|亮度|Claritas
+Menü|Menu|Menú|Menuo|菜单|Index
+Das Programm ist noch nicht installiert.|This program is not installed yet.|El programa aún no está instalado.|La programo ankoraŭ ne estas instalita.|该程序尚未安装。|Programma nondum institutum est.
+Von der Leiste lösen|Unpin from panel|Quitar del panel|Malfiksi de la breto|从面板取消固定|A limine solvere
+An die Leiste heften|Pin to panel|Anclar al panel|Fiksi al la breto|固定到面板|Limini affigere
+Vom Desktop entfernen|Remove from desktop|Quitar del escritorio|Forigi de la labortablo|从桌面移除|A mensa removere
+Auf den Desktop legen|Add to desktop|Añadir al escritorio|Meti sur la labortablon|添加到桌面|In mensa ponere
+Aus Favoriten entfernen|Remove from favourites|Quitar de favoritos|Forigi el preferataj|取消收藏|E dilectis removere
+Zu den Favoriten|Add to favourites|Añadir a favoritos|Aldoni al preferataj|添加到收藏|Dilectis addere
+Symbole anordnen|Arrange icons|Organizar iconos|Aranĝi piktogramojn|排列图标|Imagines ordinare
+Alle auswählen|Select all|Seleccionar todo|Elekti ĉion|全选|Omnia eligere
+Hintergrund ändern …|Change wallpaper …|Cambiar fondo …|Ŝanĝi fonon …|更换壁纸…|Scaenam mutare …
+Kein Lautsprecher gefunden|No speaker found|No se encontró altavoz|Neniu laŭtparolilo trovita|未找到扬声器|Nullus sonus inventus
+Leiste bearbeiten …|Edit panel …|Editar panel …|Redakti breton …|编辑面板…|Limen mutare …
+Maximieren|Maximise|Maximizar|Maksimumigi|最大化|Amplificare
+Minimieren|Minimise|Minimizar|Minimumigi|最小化|Minuere
+Schließen|Close|Cerrar|Fermi|关闭|Claudere
+Hintergrund|Wallpaper|Fondo|Fono|壁纸|Scaena
+Nach links|Move left|Mover a la izquierda|Maldekstren|左移|Sinistrorsum
+Nach rechts|Move right|Mover a la derecha|Dekstren|右移|Dextrorsum
+Leiste|Panel|Panel|Breto|面板|Limen
+Bildschirmfoto gespeichert|Screenshot saved|Captura guardada|Ekrankopio konservita|截图已保存|Imago servata
+Bildschirmfoto fehlgeschlagen|Screenshot failed|Falló la captura|Ekrankopio malsukcesis|截图失败|Imago non capta
+Bildschirm|Display|Pantalla|Ekrano|显示|Scrinium
+Farben umkehren|Invert colours|Invertir colores|Inversigi kolorojn|反转颜色|Colores invertere
+Farben|Colours|Colores|Koloroj|颜色|Colores
+Eigenes Bild|Custom picture|Imagen propia|Propra bildo|自定义图片|Imago propria
+Position|Position|Posición|Pozicio|位置|Locus
+Größe|Size|Tamaño|Grando|大小|Magnitudo
+Text „Menü“ anzeigen|Show “Menu” label|Mostrar el texto «Menú»|Montri la tekston “Menuo”|显示“菜单”文字|Verbum “Index” monstrare
+Datum anzeigen|Show date|Mostrar fecha|Montri daton|显示日期|Diem monstrare
+Randleiste rechts|Side bar on the right|Barra lateral derecha|Flanka breto dekstre|右侧边栏|Limen dextrum
+Sekunden anzeigen|Show seconds|Mostrar segundos|Montri sekundojn|显示秒|Secunda monstrare
+WLAN eingeschaltet|Wi-Fi enabled|Wifi activado|Vifio ŝaltita|启用无线网络|Rete sine filo accensum
+Netzwerk|Network|Red|Reto|网络|Rete
+Tastatur|Keyboard|Teclado|Klavaro|键盘|Claviatura
+Sprache|Language|Idioma|Lingvo|语言|Lingua
+Maus & Touchpad|Mouse & touchpad|Ratón y panel táctil|Muso kaj tuŝplato|鼠标和触摸板|Mus et tabella
+Zeigergeschwindigkeit|Pointer speed|Velocidad del puntero|Rapideco de la montrilo|指针速度|Celeritas indicis
+Linkshänder|Left-handed|Zurdo|Maldekstrulo|左手模式|Scaevola
+Natürliches Scrollen|Natural scrolling|Desplazamiento natural|Natura rulumado|自然滚动|Volutatio naturalis
+Tippen zum Klicken|Tap to click|Tocar para hacer clic|Frapeti por klaki|轻触点击|Tange ad premendum
+Energie|Power|Energía|Energio|电源|Vis
+Bildschirm ausschalten|Turn screen off|Apagar pantalla|Malŝalti la ekranon|关闭屏幕|Scrinium exstinguere
+Datum & Uhrzeit|Date & time|Fecha y hora|Dato kaj horo|日期和时间|Dies et hora
+Zeitzone|Time zone|Zona horaria|Horzono|时区|Regio horaria
+Zeit automatisch aus dem Internet|Set time from the internet|Hora automática por internet|Aŭtomata horo el la reto|自动联网对时|Hora ex interreti
+Speicher|Storage|Almacenamiento|Konservejo|存储|Memoria
+Benutzer|Users|Usuarios|Uzantoj|用户|Usores
+Info|About|Acerca de|Pri|关于|De systemate
+Nichts gefunden.|Nothing found.|No se encontró nada.|Nenio trovita.|未找到任何内容。|Nihil inventum.
+Alle Einstellungen|All settings|Todos los ajustes|Ĉiuj agordoj|所有设置|Omnes optiones
+Auflösung|Resolution|Resolución|Distingivo|分辨率|Acies
+Bild wählen|Choose picture|Elegir imagen|Elekti bildon|选择图片|Imaginem eligere
+Suche …|Searching …|Buscando …|Serĉado …|正在搜索…|Quaerendo …
+Verbinden|Connect|Conectar|Konekti|连接|Coniungere
+Netzwerk vergessen|Forget network|Olvidar red|Forgesi la reton|忘记网络|Rete oblivisci
+Lautsprecher|Speaker|Altavoz|Laŭtparolilo|扬声器|Sonitus
+Mikrofon|Microphone|Micrófono|Mikrofono|麦克风|Microphonum
+Nach Updates suchen|Check for updates|Buscar actualizaciones|Serĉi ĝisdatigojn|检查更新|Renovationes quaerere
+Erscheinungsbild|Appearance|Apariencia|Aspekto|外观|Species
+Hardware|Hardware|Hardware|Aparataro|硬件|Machina
+System|System|Sistema|Sistemo|系统|Systema
+Einstellungen suchen …|Search settings …|Buscar ajustes …|Serĉi agordojn …|搜索设置…|Optiones quaerere …
+Unten|Bottom|Abajo|Malsupre|底部|Infra
+Oben|Top|Arriba|Supre|顶部|Supra
+Klein|Small|Pequeño|Malgranda|小|Parvum
+Normal|Normal|Normal|Normala|中|Medium
+Groß|Large|Grande|Granda|大|Magnum
+App hinzufügen|Add app|Añadir aplicación|Aldoni programon|添加应用|Programma addere
+Entfernen|Remove|Quitar|Forigi|移除|Removere
+Deutsch|German|Alemán|Germana|德语|Germanica
+Nie|Never|Nunca|Neniam|从不|Numquam
+Neues Passwort|New password|Nueva contraseña|Nova pasvorto|新密码|Nova tessera
+Bitte warten …|Please wait …|Espera …|Bonvolu atendi …|请稍候…|Exspecta …
+Fertig!|Done!|¡Listo!|Farite!|完成！|Factum!
+Löschen|Delete|Borrar|Forigi|删除|Delere
+Befehl, App oder „Ich will …“|Command, app or “I want …”|Orden, app o «Quiero …»|Komando, programo aŭ “Mi volas …”|命令、应用或“我想…”|Iussum, programma vel “Volo …”
+Die KI überlegt …|The AI is thinking …|La IA está pensando …|La AI pensas …|AI 思考中…|Machina cogitat …
+Dazu habe ich nichts Passendes.|I found nothing suitable.|No tengo nada adecuado.|Mi trovis nenion taŭgan.|没有找到合适的内容。|Nihil aptum habeo.
+Meintest du „%s“?  ⏎|Did you mean “%s”?  ⏎|¿Querías decir «%s»?  ⏎|Ĉu vi celis “%s”?  ⏎|你是指“%s”吗？ ⏎|Num “%s” dicebas?  ⏎
+⏎  KI fragen|⏎  Ask the AI|⏎  Preguntar a la IA|⏎  Demandi la AI|⏎  询问 AI|⏎  Machinam rogare
+Ton leiser|Volume down|Bajar volumen|Mallaŭtigi|调低音量|Sonum minuere
+Ton lauter|Volume up|Subir volumen|Plilaŭtigi|调高音量|Sonum augere
+Ton aus / an|Mute / unmute|Silenciar / activar|Mutigi / malmutigi|静音开关|Tacere / sonare
+WLAN ausschalten|Turn Wi-Fi off|Desactivar wifi|Malŝalti vifion|关闭无线网络|Rete exstinguere
+WLAN einschalten|Turn Wi-Fi on|Activar wifi|Ŝalti vifion|打开无线网络|Rete accendere
+Dateien aufräumen|Tidy up files|Ordenar archivos|Ordigi dosierojn|整理文件|Documenta ordinare
+Dateien öffnen|Open files|Abrir archivos|Malfermi dosierojn|打开文件管理器|Documenta aperire
+Terminal|Terminal|Terminal|Terminalo|终端|Terminale
+Neu starten|Restart|Reiniciar|Restartigi|重启|Iterum incipere
+PC ausschalten|Shut down|Apagar el equipo|Malŝalti la komputilon|关机|Computatrum exstinguere
+Website programmieren|Code a website|Programar una web|Programi retejon|编写网站|Situm texere
+Python programmieren|Program in Python|Programar en Python|Programi en Python|Python 编程|Python scribere
+Text schreiben|Write a text|Escribir un texto|Skribi tekston|写文章|Textum scribere
+Recherchieren|Research|Investigar|Esplori|查资料|Investigare
+Vorschau|Preview|Vista previa|Antaŭrigardo|预览|Praevisio
+Sortieren|Sort|Ordenar|Ordigi|开始整理|Digerere
+Rückgängig|Undo|Deshacer|Malfari|撤销|Revocare
+KI laden|Download AI|Descargar IA|Elŝuti AI|下载 AI|Machinam haurire
+Datei|File|Archivo|Dosiero|文件|Documentum
+Alles aufgeräumt.|Everything is tidy.|Todo está ordenado.|Ĉio estas ordigita.|已全部整理好。|Omnia ordinata sunt.
+%d Dateien verschoben.|%d files moved.|%d archivos movidos.|%d dosieroj movitaj.|已移动 %d 个文件。|%d documenta mota.
+%d Dateien zurückgelegt.|%d files restored.|%d archivos restaurados.|%d dosieroj remetitaj.|已还原 %d 个文件。|%d documenta reddita.
+%d Dateien zum Sortieren. Noch wurde nichts verschoben.|%d files to sort. Nothing has been moved yet.|%d archivos por ordenar. Aún no se ha movido nada.|%d ordigotaj dosieroj. Ankoraŭ nenio moviĝis.|有 %d 个文件待整理，尚未移动任何文件。|%d documenta ordinanda. Nihil adhuc motum est.
+Willkommen bei Bonbon|Welcome to Bonbon|Bienvenido a Bonbon|Bonvenon al Bonbon|欢迎使用 Bonbon|Salve in Bonbon
+<big><b>Willkommen bei Bonbon!</b></big>|<big><b>Welcome to Bonbon!</b></big>|<big><b>¡Bienvenido a Bonbon!</b></big>|<big><b>Bonvenon al Bonbon!</b></big>|<big><b>欢迎使用 Bonbon！</b></big>|<big><b>Salve in Bonbon!</b></big>
+Farbe|Colour|Color|Koloro|颜色|Color
+Los geht's|Let's go|Empezar|Ek!|开始使用|Eamus
+Wirkt nach dem nächsten Anmelden.|Takes effect after you log in again.|Se aplica al volver a iniciar sesión.|Efikos post la sekva ensaluto.|重新登录后生效。|Post proximum introitum valebit.
