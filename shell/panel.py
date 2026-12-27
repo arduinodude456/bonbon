@@ -15,7 +15,7 @@ def run(cmd):
 LIVE = "boot=live" in open("/proc/cmdline").read()
 OWN = {"files": (tr("Dateien"),"system-file-manager",lambda: app("files"),tr("Zubehör")), "store": ("AppStore","softwarecenter",lambda: app("store"),tr("System")),
     "settings": (tr("Einstellungen"),"preferences-system",lambda: app("settings"),tr("System")),
-    "web": (tr("Internet"),"web-browser",lambda: run(["epiphany-browser"]),tr("Internet")), "write": (tr("Schreiben"),"x-office-document",lambda: run(["abiword"]),tr("Büro")),
+    "web": (tr("Internet"),"web-browser",lambda: run(["bonbon-web"]),tr("Internet")), "write": (tr("Schreiben"),"x-office-document",lambda: run(["abiword"]),tr("Büro")),
     "media": (tr("Videos & Musik"),"multimedia-video-player",lambda: run(["mpv","--player-operation-mode=pseudo-gui"]),tr("Multimedia"))}
 OWN["dchat"] = ("DChat","internet-chat",lambda: app("dchat"),tr("Internet"))
 OWN["webify"] = ("Webify","text-html",lambda: app("webify"),tr("Internet"))
@@ -25,7 +25,7 @@ OWN["terminal"] = (tr("Terminal"),"utilities-terminal",lambda: app("terminal"),t
 OWN["updates"] = (tr("Update-Verwaltung"),"system-software-update",lambda: app("updates"),tr("System"))
 OWN["tasks"] = (tr("Task-Manager"),"utilities-system-monitor",lambda: app("tasks"),tr("System"))
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),tr("System"))
-SKIP = ("epiphany", "abiword", "mpv")   # schon unter eigenem Namen dabei
+SKIP = ("bonbon-web", "abiword", "mpv")   # schon unter eigenem Namen dabei
 CATS = [(tr("Favoriten"),"starred"),(tr("Alle"),"view-app-grid"),(tr("Internet"),"applications-internet"),(tr("Büro"),"applications-office"),(tr("Multimedia"),"applications-multimedia"),
     (tr("Spiele"),"applications-games"),(tr("Grafik"),"applications-graphics"),(tr("Zubehör"),"applications-accessories"),(tr("System"),"applications-system")]
 MAP = {"Network":tr("Internet"),"Office":tr("Büro"),"AudioVideo":tr("Multimedia"),"Game":tr("Spiele"),"Graphics":tr("Grafik"),"Utility":tr("Zubehör"),"System":tr("System"),"Settings":tr("System")}

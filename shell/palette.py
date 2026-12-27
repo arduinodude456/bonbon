@@ -49,13 +49,13 @@ def match(text):
 DEFAULTS_R = {
     "website": {"titel": tr("Website programmieren"), "worte": "website webseite homepage html web retejon situm 网站", "ordner": "Dokumente/Websites", "datei": "index.html",
         "inhalt": "<!doctype html>\n<html lang=\"de\">\n<meta charset=\"utf-8\">\n<title>Meine Seite</title>\n<h1>Hallo!</h1>\n</html>\n",
-        "fenster": [["geany -i {datei}", "left"], ["epiphany-browser --new-window {datei}", "right_top"], ["@files {ordner}", "right_bottom"]]},
+        "fenster": [["geany -i {datei}", "left"], ["bonbon-web --new-window {datei}", "right_top"], ["@files {ordner}", "right_bottom"]]},
     "python": {"titel": tr("Python programmieren"), "worte": "python programmieren skript code programar programi 编程", "ordner": "Dokumente/Python", "datei": "main.py",
         "inhalt": "print(\"Hallo\")\n", "fenster": [["geany -i {datei}", "left"], ["@terminal", "right_top"], ["@files {ordner}", "right_bottom"]]},
     "schreiben": {"titel": tr("Text schreiben"), "worte": "text schreiben aufsatz brief write escribir skribi scribere 写", "ordner": "Dokumente/Texte",
-        "fenster": [["abiword", "left"], ["epiphany-browser --new-window https://de.wikipedia.org", "right"]]},
+        "fenster": [["abiword", "left"], ["bonbon-web --new-window https://de.wikipedia.org", "right"]]},
     "recherche": {"titel": tr("Recherchieren"), "worte": "recherchieren hausaufgaben lernen referat research homework investigar esplori 作业",
-        "fenster": [["epiphany-browser --new-window https://de.wikipedia.org", "left"], ["abiword", "right"]]},
+        "fenster": [["bonbon-web --new-window https://de.wikipedia.org", "left"], ["abiword", "right"]]},
 }
 def recipes():
     try:

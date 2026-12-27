@@ -39,7 +39,7 @@ PALETTES = {"Himbeere": None, "Blaubeere": (0.60, 1.0), "Apfel": (0.33, 0.8), "O
 # Fenstersymbole fuer die Taskleiste, nach Name des Skripts
 ICONS = {"files": "system-file-manager", "store": "system-software-install", "settings": "preferences-system", "terminal": "utilities-terminal",
          "tasks": "utilities-system-monitor", "updates": "system-software-update", "intranet": "network-wireless", "webify": "applications-internet",
-         "dchat": "internet-chat", "installer": "drive-harddisk", "sorter": "edit-clear", "ki": "applications-science"}
+         "dchat": "internet-chat", "browser": "web-browser", "installer": "drive-harddisk", "sorter": "edit-clear", "ki": "applications-science"}
 _icon = ICONS.get(os.path.splitext(os.path.basename(sys.argv[0]))[0])
 if _icon: Gtk.Window.set_default_icon_name(_icon)
 def recolor(css, name):

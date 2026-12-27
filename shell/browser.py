@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Bonbon Web: kleiner Browser auf demselben WebKit wie der Rest von Bonbon"""
+import gi, urllib.parse
+gi.require_version("WebKit2", "4.1")
+from gi.repository import WebKit2
+from common import *
+
+START = "https://duckduckgo.com/"
+
+def address(t):
+    t = t.strip()
+    if "://" in t or t.startswith("about:"): return t
+    if " " not in t and ("." in t or t.startswith("localhost")): return "https://" + t
+    return START + "?q=" + urllib.parse.quote(t)
+
+def download(context, d):
+    def destination(d, name):
+        folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser("~/Downloads")
+        os.makedirs(folder, exist_ok=True)
+        stem, ext = os.path.splitext(os.path.basename(name) or "Datei"); path = os.path.join(folder, stem + ext); n = 1
+        while os.path.exists(path): n += 1; path = os.path.join(folder, "%s (%d)%s" % (stem, n, ext))
+        d.set_destination(GLib.filename_to_uri(path, None)); return True
+    d.connect("decide-destination", destination)
+    d.connect("finished", lambda d: win.set_title("Download beendet – Bonbon Web"))
+
+def policy(view, decision, kind):
+    if kind == WebKit2.PolicyDecisionType.RESPONSE and not decision.is_mime_type_supported():
+        decision.download(); return True
+    return False
+
+def current(): return book.get_nth_page(book.get_current_page())
+
+def show(*_):
+    v = current()
+    if not v: return
+    if not url.is_focus(): url.set_text(v.get_uri() or "")
+    win.set_title(v.get_title() or "Bonbon Web")
+
+def add(uri=None, related=None):
+    v = WebKit2.WebView.new_with_related_view(related) if related else WebKit2.WebView()
+    label = Gtk.Label(label="Neuer Tab", ellipsize=3, width_chars=14, max_width_chars=14)
+    tab = Gtk.Box(spacing=4); x = Gtk.Button(label="×", relief=Gtk.ReliefStyle.NONE); tab.add(label); tab.add(x); tab.show_all()
+    x.connect("clicked", lambda _: close(v))
+    v.connect("notify::title", lambda *_: (label.set_text(v.get_title() or "Neuer Tab"), show()))
+    v.connect("notify::uri", show); v.connect("decide-policy", policy); v.connect("close", close)
+    v.connect("create", lambda v, a: add(related=v))
+    v.show(); n = book.append_page(v, tab); book.set_tab_reorderable(v, True); book.set_current_page(n)
+    if uri: v.load_uri(uri)
+    return v
+
+def close(v):
+    book.remove_page(book.page_num(v)); v.destroy()
+    if not book.get_n_pages(): Gtk.main_quit()
+
+def key(w, e):
+    if not e.state & Gdk.ModifierType.CONTROL_MASK: return False
+    k = Gdk.keyval_name(e.keyval).lower()
+    if k == "t": add(START); url.grab_focus()
+    elif k == "w": close(current())
+    elif k == "l": url.grab_focus()
+    elif k == "r": current().reload()
+    else: return False
+    return True
+
+colors()
+win = Gtk.Window(title="Bonbon Web"); win.set_default_size(1000, 640); win.connect("destroy", Gtk.main_quit); win.connect("key-press-event", key)
+box = Gtk.Box(orientation=1); win.add(box); bar = Gtk.Box(spacing=4, margin=4); box.add(bar)
+for name, action in (("go-previous", lambda: current().go_back()), ("go-next", lambda: current().go_forward()), ("view-refresh", lambda: current().reload())):
+    b = Gtk.Button.new_from_icon_name(name, Gtk.IconSize.BUTTON); b.connect("clicked", lambda _, a=action: a()); bar.add(b)
+url = Gtk.Entry(); url.connect("activate", lambda e: (current().load_uri(address(e.get_text())), current().grab_focus())); bar.pack_start(url, True, True, 0)
+plus = Gtk.Button.new_from_icon_name("tab-new", Gtk.IconSize.BUTTON); plus.connect("clicked", lambda _: add(START)); bar.add(plus)
+book = Gtk.Notebook(scrollable=True); book.connect("switch-page", lambda *_: GLib.idle_add(show)); box.pack_start(book, True, True, 0)
+WebKit2.WebContext.get_default().connect("download-started", download)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+for a in args or [START]: add(a if "://" in a else GLib.filename_to_uri(os.path.abspath(a), None) if os.path.exists(a) else address(a))
+win.show_all(); Gtk.main()

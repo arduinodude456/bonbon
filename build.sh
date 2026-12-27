@@ -11,6 +11,11 @@ deb $M noble main universe restricted multiverse
 deb $M noble-updates main universe restricted multiverse
 deb http://security.ubuntu.com/ubuntu noble-security main universe restricted multiverse
 L
+# Ballast gar nicht erst entpacken (gilt auch bei spaeteren Updates): Rechenzentrums-Firmware, doppelte Symbole
+mkdir -p $R/etc/dpkg/dpkg.cfg.d
+{ for p in /lib /usr/lib; do echo "path-exclude=$p/firmware/mellanox/*"; echo "path-exclude=$p/firmware/mrvl/prestera/*"; done
+  for p in Papirus-Dark Papirus-Light ePapirus ePapirus-Dark Papirus/22x22 Papirus/32x32 Papirus/64x64; do echo "path-exclude=/usr/share/icons/$p/*"; done
+} > $R/etc/dpkg/dpkg.cfg.d/bonbon-schlank
 printf 'Package: snapd\nPin: release *\nPin-Priority: -1\n' > $R/etc/apt/preferences.d/no-snap
 printf '#!/bin/sh\nexit 101\n' > $R/usr/sbin/policy-rc.d; chmod +x $R/usr/sbin/policy-rc.d
 [ -e /root/.ccr/ca-bundle.crt ] && env | grep -i _proxy= | sed 's/^/export /' > $W/proxy || : > $W/proxy
@@ -28,7 +33,7 @@ run apt-get install -y --no-install-recommends linux-image-generic linux-firmwar
  libgl1-mesa-dri mesa-vulkan-drivers \
  pipewire pipewire-pulse wireplumber alsa-utils bluez libspa-0.2-bluetooth brightnessctl xinput \
  python3-gi python3-gi-cairo gir1.2-vte-2.91 gir1.2-gtk-3.0 gir1.2-wnck-3.0 libxft2 libglib2.0-bin librsvg2-common papirus-icon-theme fonts-ubuntu fonts-noto-color-emoji \
- lightdm gir1.2-lightdm-1 gir1.2-webkit2-4.1 gir1.2-gtksource-4 esptool wget kiwix-tools udisks2 gvfs gvfs-daemons gvfs-backends ntfs-3g xdg-utils shared-mime-info mpv epiphany-browser abiword flatpak xdg-desktop-portal-gtk
+ lightdm gir1.2-lightdm-1 gir1.2-webkit2-4.1 gir1.2-gtksource-4 esptool wget kiwix-tools udisks2 gvfs gvfs-daemons gvfs-backends ntfs-3g xdg-utils shared-mime-info mpv  abiword flatpak xdg-desktop-portal-gtk
 run apt-get clean
 # Bonbon selbst
 sh $SRC/session/apply.sh $SRC $R

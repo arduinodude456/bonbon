@@ -118,7 +118,7 @@ def fill():
     sites.show_all()
 def preview(s):
     if not web: return status.set_text("Erst starten.")
-    subprocess.Popen(["epiphany-browser", "http://%s/" % s["domain"]])   # laeuft ueber den eigenen Proxy
+    subprocess.Popen(["bonbon-web", "http://%s/" % s["domain"]])   # laeuft ueber den eigenen Proxy
 def remove(s):
     if confirm(win, "%s aus dem Intranet nehmen? (Dateien bleiben erhalten)" % s["domain"]):
         conf["sites"].remove(s); keep(); fill()

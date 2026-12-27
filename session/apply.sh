@@ -21,6 +21,12 @@ rm -rf $R/usr/share/icons/Bonbon; mkdir -p $R/usr/share/icons/Bonbon $R/usr/shar
 cp -a $S/assets/cursors $R/usr/share/icons/Bonbon/cursors
 printf '[Icon Theme]\nName=Bonbon\n' > $R/usr/share/icons/Bonbon/index.theme
 printf '[Icon Theme]\nInherits=Bonbon\n' > $R/usr/share/icons/default/index.theme
+# Eigener Browser als Standard fuer Webseiten
+mkdir -p $R/usr/local/bin $R/usr/share/applications $R/etc/xdg
+printf '#!/bin/sh\nexec /usr/bin/python3 /opt/bonbon/shell/browser.py "$@"\n' > $R/usr/local/bin/bonbon-web; chmod 755 $R/usr/local/bin/bonbon-web
+T="text/html;x-scheme-handler/http;x-scheme-handler/https;"
+printf '[Desktop Entry]\nType=Application\nName=Bonbon Web\nExec=bonbon-web %%U\nIcon=web-browser\nCategories=Network;WebBrowser;\nMimeType=%s\n' "$T" > $R/usr/share/applications/bonbon-web.desktop
+printf '[Default Applications]\ntext/html=bonbon-web.desktop\nx-scheme-handler/http=bonbon-web.desktop\nx-scheme-handler/https=bonbon-web.desktop\n' > $R/etc/xdg/mimeapps.list
 # Symbole: Papirus, aber mit pinken Ordnern (nur Verknuepfungen, braucht fast keinen Platz)
 I=$R/usr/share/icons/Bonbon-Icons; rm -rf $I; dirs=""; sections=""
 for z in 22 24 32 48 64; do
