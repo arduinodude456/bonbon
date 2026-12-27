@@ -7,6 +7,48 @@ from common import *
 
 START = "https://duckduckgo.com/"
 
+# Lesezeichen und Verlauf: je Zeile "Adresse<TAB>Titel", nur fuer den Besitzer lesbar
+DATA = os.path.expanduser("~/.config/bonbon")
+
+def read(name):
+    try:
+        with open(os.path.join(DATA, name), encoding="utf-8") as f: return [l.rstrip("\n").split("\t", 1) for l in f if "\t" in l]
+    except OSError: return []
+
+def write(name, rows):
+    os.makedirs(DATA, exist_ok=True); path = os.path.join(DATA, name)
+    with open(os.open(path + ".neu", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.writelines("%s\t%s\n" % (u, t) for u, t in rows)
+    os.replace(path + ".neu", path)
+
+def entry(v):
+    return [v.get_uri(), " ".join((v.get_title() or v.get_uri()).split())]
+
+def remember(v, event):
+    if event == WebKit2.LoadEvent.FINISHED and (v.get_uri() or "").startswith("http"):
+        e = entry(v); write("web-verlauf", ([e] + [r for r in read("web-verlauf") if r[0] != e[0]])[:500])
+
+def bookmark():
+    v = current()
+    if not v or not v.get_uri(): return
+    e = entry(v); rows = read("web-lesezeichen"); rest = [r for r in rows if r[0] != e[0]]
+    write("web-lesezeichen", rest if len(rest) != len(rows) else rows + [e])
+    win.set_title("Lesezeichen entfernt" if len(rest) != len(rows) else "Lesezeichen gespeichert")
+
+def listing(button):
+    menu = Gtk.Menu()
+    def item(text, action=None):
+        i = Gtk.MenuItem(label=text[:60]); menu.append(i)
+        if action: i.connect("activate", lambda _: action())
+        else: i.set_sensitive(False)
+    def open_(u): current().load_uri(u)
+    item("Seite merken / vergessen (Strg+D)", bookmark)
+    for head, name, n in (("Lesezeichen", "web-lesezeichen", 30), ("Zuletzt besucht", "web-verlauf", 15)):
+        menu.append(Gtk.SeparatorMenuItem()); item(head)
+        for u, t in read(name)[:n]: item(t, lambda u=u: open_(u))
+    menu.append(Gtk.SeparatorMenuItem()); item("Verlauf löschen", lambda: write("web-verlauf", []))
+    menu.show_all(); menu.popup_at_widget(button, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+
 def address(t):
     t = t.strip()
     if "://" in t or t.startswith("about:"): return t
@@ -42,7 +84,7 @@ def add(uri=None, related=None):
     tab = Gtk.Box(spacing=4); x = Gtk.Button(label="×", relief=Gtk.ReliefStyle.NONE); tab.add(label); tab.add(x); tab.show_all()
     x.connect("clicked", lambda _: close(v))
     v.connect("notify::title", lambda *_: (label.set_text(v.get_title() or "Neuer Tab"), show()))
-    v.connect("notify::uri", show); v.connect("decide-policy", policy); v.connect("close", close)
+    v.connect("notify::uri", show); v.connect("load-changed", remember); v.connect("decide-policy", policy); v.connect("close", close)
     v.connect("create", lambda v, a: add(related=v))
     v.show(); n = book.append_page(v, tab); book.set_tab_reorderable(v, True); book.set_current_page(n)
     if uri: v.load_uri(uri)
@@ -59,6 +101,7 @@ def key(w, e):
     elif k == "w": close(current())
     elif k == "l": url.grab_focus()
     elif k == "r": current().reload()
+    elif k == "d": bookmark()
     else: return False
     return True
 
@@ -73,6 +116,7 @@ for name, action in (("go-previous", lambda: current().go_back()), ("go-next", l
     b = Gtk.Button.new_from_icon_name(name, Gtk.IconSize.BUTTON); b.connect("clicked", lambda _, a=action: a()); bar.add(b)
 url = Gtk.Entry(); url.connect("activate", lambda e: (current().load_uri(address(e.get_text())), current().grab_focus())); bar.pack_start(url, True, True, 0)
 plus = Gtk.Button.new_from_icon_name("tab-new", Gtk.IconSize.BUTTON); plus.connect("clicked", lambda _: add(START)); bar.add(plus)
+more = Gtk.Button.new_from_icon_name("user-bookmarks", Gtk.IconSize.BUTTON); more.connect("clicked", listing); bar.add(more)
 book = Gtk.Notebook(scrollable=True); book.connect("switch-page", lambda *_: GLib.idle_add(show)); box.pack_start(book, True, True, 0)
 WebKit2.WebContext.get_default().connect("download-started", download)
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
