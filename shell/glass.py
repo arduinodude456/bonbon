@@ -6,16 +6,17 @@ R = 28   # Eckenradius
 CSS = """
 window.glass, .glass viewport, .glass scrolledwindow, .glass stack, .glass flowbox, .glass flowboxchild { background: transparent; color: white; }
 .glass button, .glass button image { color: white; }
+.glass button, .glass switch, .glass switch slider, .glass entry { transition: none; }
 .glass label { color: white; text-shadow: 0 1px 3px rgba(0,0,0,0.55); }
 .glass .heading { font-size: 15pt; font-weight: bold; text-shadow: 0 0 12px #ff5fae; }
 .glass separator { background: rgba(255,255,255,0.18); }
 .glass .card { background: linear-gradient(160deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.24); border-radius: 20px; box-shadow: inset 0 1px rgba(255,255,255,0.28); }
 .glass button { background: linear-gradient(rgba(255,255,255,0.24), rgba(255,255,255,0.07)); color: white; border: 1px solid rgba(255,255,255,0.34); border-radius: 18px; margin: 0;
-  box-shadow: inset 0 1px rgba(255,255,255,0.45), 0 0 7px alpha(#ff5fae, 0.28); transition: all 180ms ease; }
-.glass button:hover { background: linear-gradient(alpha(#ff8ac1, 0.55), alpha(#e83e8c, 0.28)); border-color: #ffb3d6; box-shadow: inset 0 1px rgba(255,255,255,0.6), 0 0 16px #ff5fae, inset 0 0 12px alpha(#ff8ac1, 0.6); }
-.glass button:active, .glass button:checked { background: alpha(#e83e8c, 0.65); box-shadow: 0 0 22px #ff8ac1; }
+  box-shadow: inset 0 1px rgba(255,255,255,0.45), inset 0 0 7px alpha(#ff5fae, 0.45); }
+.glass button:hover { background: linear-gradient(alpha(#ff8ac1, 0.55), alpha(#e83e8c, 0.28)); border-color: #ffb3d6; box-shadow: inset 0 1px rgba(255,255,255,0.6), inset 0 0 16px #ff5fae; }
+.glass button:active, .glass button:checked { background: alpha(#e83e8c, 0.65); box-shadow: inset 0 0 22px #ff8ac1; }
 .glass button.category { background: transparent; border-color: transparent; box-shadow: none; }
-.glass button.category:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.4); box-shadow: 0 0 18px alpha(#ff5fae, 0.9), inset 0 0 14px alpha(#ff8ac1, 0.45); }
+.glass button.category:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.4); box-shadow: inset 0 0 22px alpha(#ff5fae, 0.95); }
 .glass button.category:hover image { -gtk-icon-shadow: 0 0 10px white; }
 .glass button.close { border-radius: 18px; min-width: 24px; min-height: 24px; padding: 4px; }
 .glass entry { background: rgba(10,0,20,0.32); color: white; border: 1px solid rgba(255,255,255,0.32); caret-color: #ff8ac1; box-shadow: inset 0 1px 4px rgba(0,0,0,0.35); }
@@ -24,13 +25,10 @@ window.glass, .glass viewport, .glass scrolledwindow, .glass stack, .glass flowb
 .glass combobox button { background: rgba(10,0,20,0.32); }
 .glass combobox button label, .glass combobox cellview { color: white; }
 .glass switch { background-color: rgba(10,0,20,0.4); background-image: none; border: 1px solid rgba(255,255,255,0.38); }
-.glass switch:checked { background-image: linear-gradient(#ff77b4, #e83e8c); border-color: #ffc2de; box-shadow: 0 0 16px #ff5fae; }
-.glass switch slider { box-shadow: 0 0 8px rgba(255,255,255,0.8); }
+.glass switch:checked { background-image: linear-gradient(#ff77b4, #e83e8c); border-color: #ffc2de; box-shadow: inset 0 0 8px white; }
 .glass scale trough, .glass progressbar trough { background: rgba(255,255,255,0.16); }
-.glass scale highlight { background: #ff5fae; box-shadow: 0 0 10px #ff5fae; }
-.glass scale slider { box-shadow: 0 0 12px #ff8ac1; }
+.glass scale highlight { background: #ff5fae; }
 .glass scale value { color: white; }
-.glass progressbar progress { box-shadow: 0 0 10px #ff5fae; }
 .glass scrollbar slider { background: rgba(255,255,255,0.35); }
 .glass menu, .glass menu menuitem label { text-shadow: none; }
 .glass menu label, .glass menu cellview { color: #33202c; }
@@ -99,6 +97,14 @@ class Glass(Gtk.Window):
         for stop, c, a in ((0, (1, 1, 1), 0.85), (0.35, (1, 1, 1), 0.18), (0.65, (1, 1, 1), 0.12), (1, rgb, 0.95)): g.add_color_stop_rgba(stop, *c, a)
         rounded(cr, 0.75, 0.75, w - 1.5, h - 1.5, R - 0.75); cr.set_source(g); cr.set_line_width(1.5); cr.stroke()
         return False
+
+def redraw_all(win):
+    """Bei Mauswechseln und Scrollen das ganze Glas neu zeichnen, damit keine Reste stehen bleiben"""
+    def walk(w):
+        if isinstance(w, (Gtk.Button, Gtk.Switch)): w.connect("state-flags-changed", lambda *_: win.queue_draw())
+        if isinstance(w, Gtk.ScrolledWindow): w.get_vadjustment().connect("value-changed", lambda *_: win.queue_draw())
+        if isinstance(w, Gtk.Container): w.forall(walk)
+    walk(win)
 
 def window(title, w, h):
     theme(); style(); return Glass(title, w, h)

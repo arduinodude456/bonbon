@@ -239,7 +239,7 @@ p = page(tr("Info"))
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
 ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
-p.add(label("Bonbon 0.13.1\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+p.add(label("Bonbon 0.13.2\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
 ust = label("")
 def update():
     ust.set_text("Lade Update (nur wenige KB) …")
@@ -267,7 +267,7 @@ p.add(label(tr("Wetter kommt von open-meteo.com, der eingetragene Ort wird dorth
 GROUPS = [
     (tr("Sprache"), [(tr("Sprache"), "preferences-desktop-locale", "language idioma lingvo lingua 语言")]),
     (tr("Erscheinungsbild"), [(tr("Hintergrund"), "preferences-desktop-wallpaper", "bild wallpaper"), (tr("Farben"), "preferences-desktop-theme", "palette design thema"),
-        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Startmenü"), "view-app-grid", "menü effekte cyber anime"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid", "widgets wetter news uhr kalender")]),
+        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Startmenü"), "view-app-grid", "menü effekte cyber anime"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid-symbolic", "widgets wetter news uhr kalender")]),
     (tr("Hardware"), [(tr("Bildschirm"), "preferences-desktop-display", "auflösung helligkeit umkehren monitor"), (tr("Ton"), "preferences-desktop-sound", "audio lautstärke mikrofon"),
         (tr("Tastatur"), "preferences-desktop-keyboard", "sprache layout"), (tr("Maus & Touchpad"), "preferences-desktop-mouse", "zeiger scrollen"),
         (tr("Energie"), "preferences-system-power", "akku standby"), (tr("Speicher"), "drive-harddisk", "festplatte papierkorb")]),
@@ -306,6 +306,6 @@ def first(*_):
 def key(_, e):
     if e.keyval == Gdk.KEY_Escape and stack.get_visible_child_name() != "home": go("home"); return True
 search.connect("search-changed", find); search.connect("activate", first); win.connect("key-press-event", key)
-root = Gtk.Box(orientation=1, margin_bottom=16); root.add(win.header); root.add(top); root.add(Gtk.Separator()); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); none.hide()
+root = Gtk.Box(orientation=1, margin_bottom=16); root.add(win.header); root.add(top); root.add(Gtk.Separator()); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); none.hide(); glass.redraw_all(win)
 go(sys.argv[1] if len(sys.argv) > 1 and stack.get_child_by_name(sys.argv[1]) else "home")
 Gtk.main()

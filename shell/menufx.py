@@ -23,8 +23,8 @@ class Fx:
     def __init__(self, menu, content):
         self.menu = menu; self.kind = "standard"; self.timer = None; self.began = 0.0; self.petals = []; self.stars = []; self.home = None
         p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 850)
-        self.area = Gtk.DrawingArea(); self.area.connect("draw", self.draw)
-        over = Gtk.Overlay(); over.add(content); over.add_overlay(self.area); over.set_overlay_pass_through(self.area, True); menu.add(over)
+        # keine eigene Ebene ueber dem Menue (die wuerde Klicks schlucken): nach dem Inhalt ins Fenster malen
+        menu.add(content); menu.connect_after("draw", self.draw)
         menu.connect("hide", lambda *_: self.stop())
     def prepare(self, kind):
         """vor dem Anzeigen: Stil waehlen"""
@@ -50,10 +50,10 @@ class Fx:
             for p in self.petals:
                 p[1] += p[2] / FPS; p[0] += math.sin(t * 1.4 + p[4]) * 0.7
                 if p[1] > h + 10: p[1] = -10
-        self.area.queue_draw(); return True
-    def draw(self, area, cr):
+        self.menu.queue_draw(); return True
+    def draw(self, menu, cr):
         if not self.timer: return False
-        w, h = area.get_allocated_width(), area.get_allocated_height(); t = time.monotonic() - self.began
+        w, h = menu.get_allocated_width(), menu.get_allocated_height(); t = time.monotonic() - self.began
         (self.cyber if self.kind == "cyber" else self.anime)(cr, w, h, t); return False
     def cyber(self, cr, w, h, t):
         cr.set_source_rgba(0, 0.9, 1, 0.045)
