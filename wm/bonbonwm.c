@@ -6,6 +6,7 @@
 #include <X11/cursorfont.h>
 #include <X11/extensions/shape.h>
 #include <math.h>
+#include <stdint.h>
 #include <X11/keysym.h>
 #include <unistd.h>
 #include <signal.h>
@@ -16,7 +17,7 @@
 #define B 4
 #define RAD 12   /* runde untere Ecken */
 #define MAXC 128
-typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore, bare; } C;
+typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore, bare; Window shade; int shw,shh; } C;
 static Display *d; static Window root, check; static int sw, sh, n; static C c[MAXC]; static Window active;
 static XftFont *font, *cjk; static Window dock, ghost; static Cursor cur[16];
 /* Arbeitsbereich: Bildschirm ohne Leiste (oben oder unten) */
@@ -41,6 +42,29 @@ static int glass(Window w){ XClassHint h={0,0}; int r=0; if(XGetClassHint(d,w,&h
 static void shape(C *k){ int fw=k->w+2*B, fh=k->h+TH+B; XRectangle r[RAD+1]; r[0]=(XRectangle){0,0,fw,fh-RAD};
   for(int i=0;i<RAD;i++){ double y=i+0.5; int in=(int)(RAD-sqrt(RAD*RAD-y*y)+0.5); r[i+1]=(XRectangle){in,fh-RAD+i,fw-2*in,1}; }
   XShapeCombineRectangles(d,k->frame,ShapeBounding,0,0,r,RAD+1,ShapeSet,YXBanded); }
+/* eigener Schatten in Fensterform (der Compositor kann nur eckige): ARGB-Fenster direkt unter dem Rahmen */
+#define SR 22     /* Breite des Verlaufs */
+#define SDY 6     /* Versatz nach unten */
+static Visual *argb; static Colormap argbmap;
+static void under(C *k){ if(!k->shade) return; XWindowChanges w; w.sibling=k->frame; w.stack_mode=Below; XConfigureWindow(d,k->shade,CWSibling|CWStackMode,&w); }
+static void shade_paint(C *k,int fw,int fh){ int W=fw+2*SR, H=fh+2*SR+SDY;
+  uint32_t *px=calloc((size_t)W*H,4); if(!px) return;
+  for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int ix=x-SR, iy=y-SR;           /* Lage im Fenster */
+    if(ix>=RAD&&ix<fw-RAD&&iy>=0&&iy<fh-RAD){ x=SR+fw-RAD-1; continue; }        /* vom Rahmen verdeckt */
+    /* Abstand zum nach unten versetzten Fenster mit runden unteren Ecken */
+    double cx=ix+0.5-fw/2.0, cy=iy+0.5-SDY-fh/2.0, r=cy>0?RAD:0, qx=fabs(cx)-(fw/2.0-r), qy=fabs(cy)-(fh/2.0-r);
+    double dist=hypot(qx>0?qx:0,qy>0?qy:0)+fmin(fmax(qx,qy),0)-r;
+    if(dist<SR) px[(size_t)y*W+x]=(uint32_t)(0.6*0.5*erfc(dist/(SR*0.45*1.414))*255)<<24; }
+  Pixmap pm=XCreatePixmap(d,k->shade,W,H,32); GC g=XCreateGC(d,pm,0,0);
+  XImage *im=XCreateImage(d,argb,32,ZPixmap,0,(char*)px,W,H,32,0); XPutImage(d,pm,g,im,0,0,0,0,W,H); XDestroyImage(im);
+  XSetWindowBackgroundPixmap(d,k->shade,pm); XClearWindow(d,k->shade); XFreeGC(d,g); XFreePixmap(d,pm); }
+static void shade(C *k){ int fw=k->w+2*B, fh=k->h+TH+B; if(!argb) return;
+  if(!k->shade){ XSetWindowAttributes a; a.override_redirect=True; a.colormap=argbmap; a.border_pixel=0; a.background_pixel=0;
+    k->shade=XCreateWindow(d,root,0,0,1,1,0,32,InputOutput,argb,CWOverrideRedirect|CWColormap|CWBorderPixel|CWBackPixel,&a);
+    XShapeCombineRectangles(d,k->shade,ShapeInput,0,0,0,0,ShapeSet,Unsorted); under(k); }
+  XMoveResizeWindow(d,k->shade,k->x-SR,k->y-SR,fw+2*SR,fh+2*SR+SDY);
+  if(k->shw!=fw||k->shh!=fh){ k->shw=fw; k->shh=fh; shade_paint(k,fw,fh); }
+  if(!k->min) XMapWindow(d,k->shade); }
 static void draw(C *k){
   if(k->bare) return;
   int on=k->win==active, fw=k->w+2*B; GC g=XCreateGC(d,k->frame,0,0);
@@ -64,15 +88,15 @@ static void draw(C *k){
   XftColorFree(d,DefaultVisual(d,0),DefaultColormap(d,0),&col); XftDrawDestroy(x); XFreeGC(d,g);
 }
 static void place(C *k){ if(k->bare){ XMoveResizeWindow(d,k->win,k->x,k->y,k->w,k->h); return; }
-  XMoveResizeWindow(d,k->frame,k->x,k->y,k->w+2*B,k->h+TH+B); XMoveResizeWindow(d,k->win,B,TH,k->w,k->h); shape(k);
+  XMoveResizeWindow(d,k->frame,k->x,k->y,k->w+2*B,k->h+TH+B); XMoveResizeWindow(d,k->win,B,TH,k->w,k->h); shape(k); shade(k);
   XEvent e={0}; e.xconfigure.type=ConfigureNotify; e.xconfigure.event=e.xconfigure.window=k->win; e.xconfigure.x=k->x+B; e.xconfigure.y=k->y+TH; e.xconfigure.width=k->w; e.xconfigure.height=k->h;
   XSendEvent(d,k->win,False,StructureNotifyMask,&e); draw(k); }
 static void focus(C *k){ Window old=active; active=k?k->win:None;
-  if(k){ k->min=0; state(k); XMapWindow(d,k->frame); XRaiseWindow(d,k->frame); XSetInputFocus(d,k->win,RevertToPointerRoot,CurrentTime); draw(k); }
+  if(k){ k->min=0; state(k); XMapWindow(d,k->frame); XRaiseWindow(d,k->frame); under(k); if(k->shade) XMapWindow(d,k->shade); XSetInputFocus(d,k->win,RevertToPointerRoot,CurrentTime); draw(k); }
   C *o=find(old); if(o&&o!=k) draw(o);
   XChangeProperty(d,root,A[ACTIVE],XA_WINDOW,32,PropModeReplace,(unsigned char*)&active,1); }
 static void focustop(void){ Window r,p,*l; unsigned int num; C *best=0; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(int i=(int)num-1;i>=0&&!best;i--){ C *k=find(l[i]); if(k&&!k->min&&k->frame==l[i]) best=k; } if(l) XFree(l); } focus(best); }
-static void minimize(C *k){ if(k->bare&&!k->min) k->ignore++; k->min=1; state(k); XUnmapWindow(d,k->frame); if(active==k->win) focustop(); }
+static void minimize(C *k){ if(k->bare&&!k->min) k->ignore++; k->min=1; state(k); XUnmapWindow(d,k->frame); if(k->shade) XUnmapWindow(d,k->shade); if(active==k->win) focustop(); }
 static void snap(C *k,int m){ if(k->bare) return; if(m){ if(!k->snap){ k->ox=k->x;k->oy=k->y;k->ow=k->w;k->oh=k->h; } int x,y,w,h; geom(m,&x,&y,&w,&h); k->x=x;k->y=y;k->w=w-2*B;k->h=h-TH-B; }
   else if(k->snap){ k->x=k->ox;k->y=k->oy;k->w=k->ow;k->h=k->oh; } k->snap=m; place(k); }
 static void maximize(C *k){ snap(k,k->snap==1?0:1); }
@@ -96,13 +120,14 @@ static void manage(Window w){
     place(k); list(); focus(k); return; }
   k->frame=XCreateSimpleWindow(d,root,k->x,k->y,k->w+2*B,k->h+TH+B,0,0,0x2b2b2e);
   XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|PointerMotionMask|LeaveWindowMask|ExposureMask);
+  { unsigned long one=1; if(argb) XChangeProperty(d,k->frame,XInternAtom(d,"_BONBON_SHADOW",False),XA_CARDINAL,32,PropModeReplace,(unsigned char*)&one,1); } /* picom: kein eigener Schatten */
   XSelectInput(d,w,PropertyChangeMask); XSetWindowBorderWidth(d,w,0); XAddToSaveSet(d,w);
   if(a.map_state==IsViewable) k->ignore++;
   XReparentWindow(d,w,k->frame,B,TH); n++;
   XGrabButton(d,AnyButton,AnyModifier,w,False,ButtonPressMask,GrabModeSync,GrabModeAsync,None,None);
   XMapWindow(d,w); place(k); list(); focus(k);
 }
-static void unmanage(C *k,int gone){ Window w=k->win; if(!k->bare){ if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame); }
+static void unmanage(C *k,int gone){ Window w=k->win; if(k->shade) XDestroyWindow(d,k->shade); if(!k->bare){ if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame); }
   else if(!gone) XUngrabButton(d,AnyButton,AnyModifier,w);
   int was=active==w; *k=c[--n]; list(); if(was){ active=None; focustop(); } }
 /* ---- Tastenkuerzel ---- */
@@ -144,6 +169,7 @@ int main(void){
   font=XftFontOpenName(d,0,"Ubuntu:size=11:weight=medium");
   cjk=XftFontOpenName(d,0,"Noto Sans CJK SC:size=11"); if(!cjk) cjk=font;
   XSelectInput(d,root,SubstructureRedirectMask|SubstructureNotifyMask);
+  { XVisualInfo vi; if(XMatchVisualInfo(d,DefaultScreen(d),32,TrueColor,&vi)){ argb=vi.visual; argbmap=XCreateColormap(d,root,argb,AllocNone); } }
   XDefineCursor(d,root,XCreateFontCursor(d,XC_left_ptr));
   check=XCreateSimpleWindow(d,root,-1,-1,1,1,0,0,0);
   XSetWindowAttributes ga; ga.override_redirect=True; ga.background_pixel=0xe83e8c;
@@ -171,7 +197,7 @@ int main(void){
     case Expose: k=find(e.xexpose.window); if(k&&!e.xexpose.count) draw(k); break;
     case PropertyNotify: k=find(e.xproperty.window); if(k&&(e.xproperty.atom==A[NAME]||e.xproperty.atom==XA_WM_NAME)) draw(k); break;
     case ButtonPress: k=find(e.xbutton.window); if(!k) break;
-      if(active!=k->win) focus(k); else XRaiseWindow(d,k->frame);
+      if(active!=k->win) focus(k); else { XRaiseWindow(d,k->frame); under(k); }
       if(e.xbutton.window==k->win){ XAllowEvents(d,ReplayPointer,CurrentTime); break; }
       { int x=e.xbutton.x, y=e.xbutton.y, fw=k->w+2*B; z=0; ed=edges(k,x,y);
         if(ed){ mode=2; k->snap=0; }
