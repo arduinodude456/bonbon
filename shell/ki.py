@@ -1,5 +1,5 @@
 """KI fuers Intranet: llama.cpp + kleine Modelle. Ohne Oberflaeche, "python3 ki.py install <Modell>" laedt."""
-import glob, http.client, json, os, subprocess, sys, tarfile, urllib.request
+import glob, http.client, json, os, shutil, subprocess, sys, tarfile, urllib.request
 
 HOME = os.path.expanduser("~/.local/share/bonbon/ki")
 PORT = 8890
@@ -21,6 +21,17 @@ def fetch(url, target):
         sys.exit("Download fehlgeschlagen")
     os.replace(target + ".teil", target)
 
+def unpack(tar):
+    with tarfile.open(tar) as t: t.extractall(HOME, filter="data")
+
+def take(name, gguf, tar=None):
+    """Dateien vom USB-Stick uebernehmen, ganz ohne Internet"""
+    os.makedirs(HOME, exist_ok=True)
+    if tar: print("Entpacke llama.cpp", flush=True); unpack(tar)
+    if not server(): sys.exit("Das ist nicht das Linux-Archiv von llama.cpp")
+    print("Kopiere Modell", flush=True)
+    shutil.copyfile(gguf, model_path(name) + ".teil"); os.replace(model_path(name) + ".teil", model_path(name))
+
 def install(name):
     os.makedirs(HOME, exist_ok=True)
     if not server():
@@ -28,8 +39,7 @@ def install(name):
             url = next(a["browser_download_url"] for rel in json.load(r) for a in rel["assets"]
                        if a["name"].endswith("-bin-ubuntu-x64.tar.gz"))
         tar = os.path.join(HOME, os.path.basename(url)); fetch(url, tar)
-        with tarfile.open(tar) as t: t.extractall(HOME, filter="data")
-        os.remove(tar)
+        unpack(tar); os.remove(tar)
     fetch(HF % (MODELS[name][0], MODELS[name][1]), model_path(name))
     print("KI ist bereit")
 
@@ -83,4 +93,6 @@ def post(h):
     except OSError: fail(h, 503, "Die KI läuft gerade nicht.")
     finally: c.close()
 
-if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "install": install(sys.argv[2])
+if __name__ == "__main__":
+    if sys.argv[1] == "install": install(sys.argv[2])
+    elif sys.argv[1] == "take": take(*sys.argv[2:])

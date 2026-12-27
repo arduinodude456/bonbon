@@ -146,10 +146,11 @@ def add_local(kind):
     if not p: return
     v = ask("Unter welcher Adresse?", ["z. B. www.meineseite.de"])
     if v and clean(v[0]): add(clean(v[0]), kind, p)
-def run_job(title, cmd, done=None):
+def run_job(title, cmd, done=None, direct=False):
     global job
     if job: return status.set_text("Es läuft schon ein Vorgang.")
-    env = dict(os.environ, http_proxy="http://127.0.0.1:%d" % intranetd.PROXY_PORT, https_proxy="http://127.0.0.1:%d" % intranetd.PROXY_PORT)
+    env = dict(os.environ)     # direct: eigenes Internet des PCs, nicht ueber den ESP32
+    if not direct: env.update(http_proxy="http://127.0.0.1:%d" % intranetd.PROXY_PORT, https_proxy="http://127.0.0.1:%d" % intranetd.PROXY_PORT)
     job = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     def follow(p=job):
         global job
@@ -195,16 +196,25 @@ models = Gtk.ComboBoxText()
 for m in ki.MODELS: models.append(m, m)
 models.set_active_id(next((s["path"] for s in conf["sites"] if s["type"] == "ai"), None))
 if models.get_active() < 0: models.set_active(0)
+def ai_ready(name):
+    add("ki.bonbon", "ai", name)
+    if web: ki.start(name); status.set_text("KI läuft: http://ki.bonbon/")
+    else: status.set_text("KI eingerichtet. Sie startet mit dem Intranet.")
 def host_ai():
     name = models.get_active_id()
-    def ready():
-        add("ki.bonbon", "ai", name)
-        if web: ki.start(name); status.set_text("KI läuft: http://ki.bonbon/")
-        else: status.set_text("KI eingerichtet. Sie startet mit dem Intranet.")
-    if ki.installed(name): return ready()
-    if need_net(): return
-    run_job("Lade KI", [sys.executable, os.path.join(BASE, "shell", "ki.py"), "install", name], ready)
-line(models, button("KI hosten", "system-run", host_ai, 18))
+    if ki.installed(name): return ai_ready(name)
+    run_job("Lade KI", [sys.executable, os.path.join(BASE, "shell", "ki.py"), "install", name], lambda: ai_ready(name), direct=True)
+def pick(title, pattern):
+    d = Gtk.FileChooserDialog(title=title, transient_for=win, action=Gtk.FileChooserAction.OPEN)
+    d.add_buttons("Abbrechen", 0, "Wählen", 1)
+    f = Gtk.FileFilter(); f.set_name(pattern); f.add_pattern(pattern); d.add_filter(f)
+    r = d.get_filename() if d.run() == 1 else None; d.destroy(); return r
+def ai_from_file():
+    name = models.get_active_id()
+    files = [pick("Modelldatei: " + ki.MODELS[name][1], "*.gguf")]
+    if files[0] and not ki.server(): files.append(pick("llama.cpp (…-bin-ubuntu-x64.tar.gz)", "*.tar.gz"))
+    if all(files): run_job("Übernehme KI", [sys.executable, os.path.join(BASE, "shell", "ki.py"), "take", name, *files], lambda: ai_ready(name), direct=True)
+line(models, button("KI hosten", "system-run", host_ai, 18), button("Aus Datei", "drive-removable-media", ai_from_file, 18))
 progress = Gtk.Label(xalign=0, ellipsize=3); root.add(progress)
 def close(*_):
     if link and not confirm(win, "Intranet beenden? Das WLAN hat danach keine Seiten mehr."): return True
