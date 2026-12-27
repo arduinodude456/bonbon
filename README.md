@@ -18,3 +18,4 @@ GitHub Actions baut das Image (`.github/workflows/build.yml`).
 - **Webify**: Website-Baukasten mit Ziehen und Ablegen, Vorlagen, Malwerkzeugen und HTML/CSS-Ansicht
 
 - **Intranet**: eigenes WLAN mit eigenen Webseiten über einen ESP32 (USB)
+- **KI im Intranet**: kleines Sprachmodell auf dem PC, Chat unter http://ki.bonbon/

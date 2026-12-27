@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bonbon KI</title>
+<style>
+:root{color-scheme:light dark;--bg:#faf8f3;--side:#f2eee4;--card:#fff;--ink:#2b2a27;--mute:#77736a;--line:#e3ded2;--acc:#c4653f;--me:#efeadd}
+@media(prefers-color-scheme:dark){:root{--bg:#262522;--side:#1f1e1c;--card:#31302c;--ink:#ece9e1;--mute:#a29e93;--line:#45433d;--me:#3a3833}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:10px;cursor:pointer;padding:8px 10px}
+aside{width:240px;background:var(--side);border-right:1px solid var(--line);padding:12px;overflow:auto;flex:none}
+aside b{display:block;font:600 21px Georgia,serif;padding:4px 10px 12px}
+aside button{display:block;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside button:hover,aside .on{background:var(--me)}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+#log{flex:1;overflow:auto;padding:24px 16px}
+#log>div{max-width:720px;margin:0 auto 20px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .user{background:var(--me);padding:10px 16px;border-radius:16px}
+#log .assistant{font-family:Georgia,serif;font-size:17px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:14px}
+h1{font:400 32px Georgia,serif;text-align:center;margin:0 16px 20px}h1 i{font-style:normal;color:var(--acc)}
+#box{width:min(720px,calc(100% - 24px));margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;box-shadow:0 4px 18px #0000000f;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;max-height:180px;padding:6px}
+#box:focus-within{border-color:var(--acc)}#send{background:var(--acc);color:#fff}
+main.empty{justify-content:center}main.empty #log{display:none}main:not(.empty) h1{display:none}
+#menu{display:none;align-self:flex-start}
+@media(max-width:700px){aside{position:fixed;inset:0 auto 0 0;display:none;z-index:2}aside.open{display:block}#menu{display:block}}
+</style>
+<aside id="side"><b>Bonbon KI</b><button id="new">＋ Neuer Chat</button><div id="list"></div></aside>
+<main id="main"><button id="menu">☰ Chats</button><h1><i>🍬</i> Womit kann ich helfen?</h1><div id="log"></div>
+<div id="box"><textarea id="text" rows="1" placeholder="Nachricht an Bonbon KI" autofocus></textarea><button id="send">Senden</button></div></main>
+<script>
+const $=id=>document.getElementById(id)
+let chats=[],cur=null,ctl=null
+try{chats=JSON.parse(localStorage.getItem('ki'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('ki',JSON.stringify(chats.slice(0,30)))}catch(e){}}
+function fill(el,t){el.textContent='';t.split('```').forEach((p,i)=>{
+ if(i%2){const c=document.createElement('pre');c.textContent=p.replace(/^\w*\n/,'');el.append(c)}
+ else p.split('**').forEach((s,j)=>{const n=document.createElement(j%2?'strong':'span');n.textContent=s;el.append(n)})})}
+function bubble(m){const d=document.createElement('div');d.className=m.role;fill(d,m.content);$('log').append(d);return d}
+function show(c){if(ctl)return;cur=c;$('log').textContent='';c&&c.m.forEach(bubble);$('main').className=c?'':'empty';list();$('side').className=''}
+function list(){$('list').textContent='';chats.forEach(c=>{const b=document.createElement('button');b.textContent=c.m[0].content;if(c==cur)b.className='on';b.onclick=()=>show(c);$('list').append(b)})}
+async function send(){
+ if(ctl){ctl.abort();return}
+ const t=$('text').value.trim();if(!t)return
+ if(!cur){cur={m:[]};chats.unshift(cur);$('main').className=''}
+ const q={role:'user',content:t},a={role:'assistant',content:''};cur.m.push(q);bubble(q);$('text').value='';list()
+ const el=bubble(a);el.textContent='Denkt nach …';ctl=new AbortController();$('send').textContent='Stopp'
+ let err=''
+ try{
+  const r=await fetch('/api/chat',{method:'POST',body:JSON.stringify({messages:cur.m}),signal:ctl.signal})
+  if(!r.ok)throw Error(await r.text())
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf=''
+  for(;;){const{value,done}=await rd.read();if(done)break
+   buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()
+   for(const l of lines)if(l.startsWith('data: {')){const d=JSON.parse(l.slice(6)).choices?.[0]?.delta?.content;if(d){
+    const end=$('log').scrollHeight-$('log').scrollTop-$('log').clientHeight<60
+    a.content+=d;fill(el,a.content);if(end)$('log').scrollTop=1e9}}}
+ }catch(e){if(e.name!='AbortError')err=e.message}
+ if(a.content){cur.m.push(a);if(err)el.append(' ['+err+']')}else el.textContent=err||'Abgebrochen.'
+ ctl=null;$('send').textContent='Senden';save()
+}
+$('send').onclick=send
+$('text').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();if(!ctl)send()}}
+$('new').onclick=()=>show(null)
+$('menu').onclick=()=>$('side').classList.toggle('open')
+show(null)
+</script>

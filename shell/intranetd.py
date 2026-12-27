@@ -1,6 +1,7 @@
 """Intranet-Motor: USB-Verbindung zum ESP32, Proxy fuers Internet, Webserver fuer die eigenen Seiten"""
 import asyncio, fcntl, gzip, html, mimetypes, os, socket, struct, subprocess, termios, threading, time, zlib, shutil
 import http.client, posixpath, urllib.parse
+import ki
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HELLO, CONFIG, OPEN, DATA, CLOSE, ACK, BAUD, SCAN, PING, STATUS, OPENED, TUN, IPPKT = range(1, 14)
@@ -133,7 +134,12 @@ class Link:
             if method != "CONNECT" and self.local(host):
                 # eigene Domain: auch auf diesem PC ohne Umweg erreichbar
                 r, w = await asyncio.open_connection("127.0.0.1", WEB_PORT); w.write(first)
-                while data := await r.read(16384): writer.write(data); await writer.drain()
+                async def body():       # POST-Inhalt (KI-Chat) nachreichen
+                    while part := await reader.read(4096): w.write(part); await w.drain()
+                up = self.loop.create_task(body())
+                try:
+                    while data := await r.read(16384): writer.write(data); await writer.drain()
+                finally: up.cancel()
                 w.close(); writer.close(); return
             for _ in range(200):
                 if sum(1 for s in self.streams if s < 128) < 5: break
@@ -215,6 +221,10 @@ class Web:
             def log_message(self, *a): pass
             def do_GET(self): web.get(self)
             do_HEAD = do_GET
+            def do_POST(self):
+                s = web.site(self.headers.get("Host", ""))
+                if s and s["type"] == "ai" and self.path == "/api/chat": ki.post(self)
+                else: ki.fail(self, 404, "Nicht gefunden.")
         ThreadingHTTPServer.daemon_threads = True
         self.server = ThreadingHTTPServer(("127.0.0.1", WEB_PORT), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -242,6 +252,7 @@ class Web:
         try:
             s = self.site(h.headers.get("Host", ""))
             if not s: return self.overview(h)
+            if s["type"] == "ai": return ki.get(h)
             if s["type"] == "zim": return self.zim(h, s["path"])
             self.folder(h, s["path"])
         except (BrokenPipeError, ConnectionResetError): pass

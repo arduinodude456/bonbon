@@ -2,7 +2,7 @@
 """Intranet: eigenes WLAN mit eigenen Webseiten ueber einen ESP32"""
 import os, sys, json, glob, shutil, subprocess, threading, urllib.parse
 from common import *
-import intranetd
+import intranetd, ki
 
 CONF_FILE = os.path.expanduser("~/.config/bonbon/intranet.json")
 DATA = os.path.expanduser("~/Intranet")
@@ -64,6 +64,8 @@ def start():
     if not ports.get_active_id(): return status.set_text("Kein ESP32 gefunden. USB-Kabel prüfen (es muss ein Datenkabel sein).")
     try: web = intranetd.Web(conf["sites"])
     except OSError as e: return status.set_text("Webserver startet nicht: %s" % e)
+    ai = next((s for s in conf["sites"] if s["type"] == "ai"), None)
+    if ai and ai["path"] in ki.MODELS and ki.installed(ai["path"]): ki.start(ai["path"])
     status.set_text("Verbinde …"); link = intranetd.Link(ports.get_active_id(), dict(conf), report); link.local = web.site; link.start()
     global net_wanted
     net_wanted = conf["full_net"]
@@ -74,6 +76,7 @@ def stop():
         if threading.current_thread() is threading.main_thread(): link.thread.join(3)
         proxy_settings(False); link = None
     if web: web.stop(); web = None
+    ki.stop()
     status.set_text("Aus.")
 def flash():
     p = ports.get_active_id()
@@ -117,7 +120,9 @@ def preview(s):
     if not web: return status.set_text("Erst starten.")
     subprocess.Popen(["epiphany-browser", "http://%s/" % s["domain"]])   # laeuft ueber den eigenen Proxy
 def remove(s):
-    if confirm(win, "%s aus dem Intranet nehmen? (Dateien bleiben erhalten)" % s["domain"]): conf["sites"].remove(s); keep(); fill()
+    if confirm(win, "%s aus dem Intranet nehmen? (Dateien bleiben erhalten)" % s["domain"]):
+        conf["sites"].remove(s); keep(); fill()
+        if s["type"] == "ai": ki.stop()
 def ask(title, fields):
     d = Gtk.Dialog(title=title, transient_for=win); d.add_buttons("Abbrechen", 0, "OK", 1); d.set_default_response(1)
     box = d.get_content_area(); box.set_spacing(6); box.set_border_width(12); es = []
@@ -185,6 +190,21 @@ def cancel():
     if job: job.terminate()
 line(button("Ordner", "folder", lambda: add_local("folder"), 18), button("ZIM-Datei", "package-x-generic", lambda: add_local("zim"), 18),
      button("Website laden", "go-down", download_site, 18), button("Wikipedia/ZIM laden", "accessories-dictionary", download_zim, 18), button("Abbrechen", "process-stop", cancel, 18))
+head("KI (ohne Internet nutzbar, Adresse: http://ki.bonbon/)")
+models = Gtk.ComboBoxText()
+for m in ki.MODELS: models.append(m, m)
+models.set_active_id(next((s["path"] for s in conf["sites"] if s["type"] == "ai"), None))
+if models.get_active() < 0: models.set_active(0)
+def host_ai():
+    name = models.get_active_id()
+    def ready():
+        add("ki.bonbon", "ai", name)
+        if web: ki.start(name); status.set_text("KI läuft: http://ki.bonbon/")
+        else: status.set_text("KI eingerichtet. Sie startet mit dem Intranet.")
+    if ki.installed(name): return ready()
+    if need_net(): return
+    run_job("Lade KI", [sys.executable, os.path.join(BASE, "shell", "ki.py"), "install", name], ready)
+line(models, button("KI hosten", "system-run", host_ai, 18))
 progress = Gtk.Label(xalign=0, ellipsize=3); root.add(progress)
 def close(*_):
     if link and not confirm(win, "Intranet beenden? Das WLAN hat danach keine Seiten mehr."): return True
