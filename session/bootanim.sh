@@ -12,5 +12,8 @@ update-alternatives --set default.plymouth $T/bonbon.plymouth
 if [ -e /etc/default/grub ] && ! grep -q 'quiet splash' /etc/default/grub; then
   sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="quiet/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash/' /etc/default/grub
 fi
+# Grafiktreiber schon beim Start laden, sonst laeuft die Animation in Notaufloesung
+mkdir -p /etc/initramfs-tools/conf.d
+echo FRAMEBUFFER=y > /etc/initramfs-tools/conf.d/bonbon-splash
 update-initramfs -u
 if [ -e /boot/grub/grub.cfg ]; then update-grub; fi

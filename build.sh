@@ -62,6 +62,10 @@ printf '#!/bin/sh\necho "set color_normal=black/white"\necho "set color_highligh
 run sh /opt/bonbon/session/bootanim.sh
 rm $R/usr/sbin/policy-rc.d; ln -sf ../run/systemd/resolve/stub-resolv.conf $R/etc/resolv.conf
 umount -R $R/proc $R/sys $R/dev
+# Obergrenze: eine frische Installation darf nie groesser als 4 GB sein
+SIZE=$(du -sxB1 $R | cut -f1); MAX=${BONBON_MAX:-3800000000}   # Rest bis 4 GB: Bootloader, erster Start
+echo "Installierte Groesse: $SIZE von $MAX Byte"
+[ "$SIZE" -le "$MAX" ] || { echo "FEHLER: Bonbon ist zu gross"; du -xsh $R/usr/lib/* $R/usr/share/* | sort -h | tail -15; exit 1; }
 # ISO
 rm -rf $ISO; mkdir -p $ISO/live $ISO/boot/grub
 cp $(ls $R/boot/vmlinuz-* | tail -1) $ISO/live/vmlinuz

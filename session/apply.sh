@@ -21,6 +21,17 @@ rm -rf $R/usr/share/icons/Bonbon; mkdir -p $R/usr/share/icons/Bonbon $R/usr/shar
 cp -a $S/assets/cursors $R/usr/share/icons/Bonbon/cursors
 printf '[Icon Theme]\nName=Bonbon\n' > $R/usr/share/icons/Bonbon/index.theme
 printf '[Icon Theme]\nInherits=Bonbon\n' > $R/usr/share/icons/default/index.theme
+# Symbole: Papirus, aber mit pinken Ordnern (nur Verknuepfungen, braucht fast keinen Platz)
+I=$R/usr/share/icons/Bonbon-Icons; rm -rf $I; dirs=""; sections=""
+for z in 22 24 32 48 64; do
+  mkdir -p $I/${z}x$z/places
+  for f in $R/usr/share/icons/Papirus/${z}x$z/places/folder-pink*.svg $R/usr/share/icons/Papirus/${z}x$z/places/user-pink*.svg; do
+    [ -e "$f" ] || continue
+    n=$(basename "$f" | sed 's/-pink//'); ln -s "../../../Papirus/${z}x$z/places/$(basename "$f")" "$I/${z}x$z/places/$n"
+  done
+  dirs="$dirs${z}x$z/places,"; sections="$sections[${z}x$z/places]\nSize=$z\nContext=Places\nType=Fixed\n"
+done
+printf "[Icon Theme]\nName=Bonbon-Icons\nComment=Bonbon\nInherits=Papirus,hicolor\nDirectories=$dirs\n$sections" > $I/index.theme
 # Browser & Co.: keine zweiten Fensterknoepfe, der Fenstermanager hat schon welche
 for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-layout=:\ngtk-cursor-theme-name=Bonbon\ngtk-font-name=Ubuntu 11\n' > $R/etc/gtk-$v/settings.ini; done
 # Anmeldung, Profile, Laufwerke: auf installierten Systemen im Hintergrund,

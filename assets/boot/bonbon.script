@@ -1,16 +1,19 @@
 # Bonbon-Bootanimation. Farben sind schon umgekehrt (defekter Bildschirm).
 Window.SetBackgroundTopColor(0.835, 0.918, 0.812);
 Window.SetBackgroundBottomColor(0.835, 0.918, 0.812);
-candy = Image("candy.png"); dot = Image("dot.png");
+# Groesse passt sich dem Bildschirm an: Bonbon = ein Viertel der Hoehe (Vorlage 720 px)
+size = Math.Int(Window.GetHeight() / 4); ds = Math.Int(size / 12);
+candy = Image("candy.png").Scale(size, size); dot = Image("dot.png").Scale(ds, ds);
+for (f = 0; f < 64; f++) turn[f] = candy.Rotate(f * 6.2831853 / 64);
 sprite = Sprite();
 cx = Window.GetWidth() / 2; cy = Window.GetHeight() / 2;
-for (i = 0; i < 3; i++) { dots[i] = Sprite(dot); dots[i].SetPosition(cx - 37 + i * 30, cy + 130, 1); }
-t = 0;
+for (i = 0; i < 3; i++) { dots[i] = Sprite(dot); dots[i].SetPosition(cx + (i - 1) * ds * 2 - ds / 2, cy + size * 0.7, 1); }
+t = 0; f = 0;
 fun refresh() {
-  t++;
-  img = candy.Rotate(t * 0.05);
+  t++; f++; if (f >= 64) f = 0;
+  img = turn[f];
   sprite.SetImage(img);
-  sprite.SetPosition(cx - img.GetWidth() / 2, cy - img.GetHeight() / 2 - 20 + Math.Sin(t * 0.08) * 8, 1);
+  sprite.SetPosition(cx - img.GetWidth() / 2, cy - img.GetHeight() / 2 - size / 10 + Math.Sin(t * 0.08) * size / 24, 1);
   for (i = 0; i < 3; i++) dots[i].SetOpacity(0.25 + 0.75 * Math.Abs(Math.Sin(t * 0.06 - i * 0.8)));
 }
 Plymouth.SetRefreshFunction(refresh);

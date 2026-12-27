@@ -36,6 +36,12 @@ window.desktop { background:linear-gradient(135deg,#3a1c4a,#8a2d6b 55%,#f06c9b);
 import colorsys, re
 # Name -> (Farbton, Saettigungsfaktor); None = Original
 PALETTES = {"Himbeere": None, "Blaubeere": (0.60, 1.0), "Apfel": (0.33, 0.8), "Orange": (0.07, 1.0), "Traube": (0.76, 0.9), "Minze": (0.47, 0.85), "Lakritz": (0.62, 0.15)}
+# Fenstersymbole fuer die Taskleiste, nach Name des Skripts
+ICONS = {"files": "system-file-manager", "store": "system-software-install", "settings": "preferences-system", "terminal": "utilities-terminal",
+         "tasks": "utilities-system-monitor", "updates": "system-software-update", "intranet": "network-wireless", "webify": "applications-internet",
+         "dchat": "internet-chat", "installer": "drive-harddisk", "sorter": "edit-clear", "ki": "applications-science"}
+_icon = ICONS.get(os.path.splitext(os.path.basename(sys.argv[0]))[0])
+if _icon: Gtk.Window.set_default_icon_name(_icon)
 def recolor(css, name):
     p = PALETTES.get(name)
     if not p: return css
@@ -68,7 +74,7 @@ def set_palette(name):
     save(palette=name); colors()
 def theme():
     s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Bonbon")
-    s.set_property("gtk-icon-theme-name", "Papirus"); s.set_property("gtk-cursor-theme-name", "Bonbon"); s.set_property("gtk-font-name", "Ubuntu 11")
+    s.set_property("gtk-icon-theme-name", "Bonbon-Icons"); s.set_property("gtk-cursor-theme-name", "Bonbon"); s.set_property("gtk-font-name", "Ubuntu 11")
     colors()
 def icon(name, size=24):
     i = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.DIALOG); i.set_pixel_size(size); return i
