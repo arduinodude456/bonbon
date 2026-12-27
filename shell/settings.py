@@ -4,7 +4,8 @@ import shutil, platform, threading, time, grp
 from common import *
 from i18n import tr, LANGS
 from dropdown import WIDGETS, NEWS
-win = window(tr("Einstellungen"), 880, 620); cfg = load()
+import glass
+win = glass.window(tr("Einstellungen"), 880, 620); cfg = load()
 def sh(*c, t=20):
     try: return subprocess.run(c, capture_output=True, text=True, timeout=t).stdout.strip()
     except Exception: return ""
@@ -57,7 +58,7 @@ if shutil.which("brightnessctl") and os.path.isdir("/sys/class/backlight") and o
 p = page(tr("Farben"))
 for n in PALETTES:
     sw = Gtk.Label(); sw.set_markup('<span size="x-large" foreground="%s">⬤</span>' % recolor("#e83e8c", n))
-    p.add(button(n, sw, lambda n=n: set_palette(n)))
+    p.add(button(n, sw, lambda n=n: (set_palette(n), glass.style())))
 p.add(label("Offene Fenster anderer Apps übernehmen die Farbe nach dem nächsten Start."))
 # Hintergrund
 p = page(tr("Hintergrund"))
@@ -84,7 +85,7 @@ def show_pins():
     def change(new): save(pinned=new); show_pins()
     for n, i in enumerate(l):
         r = Gtk.Box(spacing=4); r.pack_start(label(title(i)), True, True, 0)
-        for ic, new in (("go-up", l[:max(n-1,0)] + [i] + [x for x in l[max(n-1,0):] if x != i]), ("go-down", l[:n] + l[n+1:n+2] + [i] + l[n+2:]), ("list-remove", l[:n] + l[n+1:])):
+        for ic, new in (("go-up-symbolic", l[:max(n-1,0)] + [i] + [x for x in l[max(n-1,0):] if x != i]), ("go-down-symbolic", l[:n] + l[n+1:n+2] + [i] + l[n+2:]), ("list-remove-symbolic", l[:n] + l[n+1:])):
             r.add(button("", ic, lambda new=new: change(new), 16))
         pins.add(r)
     rest = [i for i in NAMES if i not in l]
@@ -238,7 +239,7 @@ p = page(tr("Info"))
 p.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, 96, 96)))
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "?")
 ram = int(open("/proc/meminfo").readline().split()[1]) / 1048576
-p.add(label("Bonbon 0.12.1\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
+p.add(label("Bonbon 0.13.0\nLinux %s\nProzessor: %s\nArbeitsspeicher: %.1f GB" % (platform.release(), cpu, ram)))
 ust = label("")
 def update():
     ust.set_text("Lade Update (nur wenige KB) …")
@@ -251,6 +252,9 @@ p = page(tr("Effekte"))
 choice(p, tr("Effekte"), [("off", tr("Aus")), ("snow", tr("Schnee")), ("rain", tr("Regen")), ("leaves", tr("Herbstlaub")), ("bubbles", tr("Seifenblasen"))], cfg["effect"], lambda v: save(effect=v))
 p.add(label(tr("Schnee: Fenster schütteln oder mit der Maus wegschieben. Strg halten sammelt einen Schneeball, loslassen wirft ihn. Drei Bälle übereinander werden ein Schneemann.")))
 p.add(label(tr("Regen: Der Mauszeiger ist ein Regenschirm. Seifenblasen zerplatzen bei Berührung. Effekte brauchen Rechenleistung.")))
+p = page(tr("Startmenü"))
+choice(p, tr("Effekte"), [("standard", tr("Standard")), ("cyber", "Cyber"), ("anime", "Anime")], cfg["menu_fx"], lambda v: save(menu_fx=v))
+p.add(label(tr("Wirkt beim nächsten Öffnen des Startmenüs.")))
 p = page("Dropdown")
 p.add(label(tr("Vom oberen Bildschirmrand nach unten ziehen oder dort mit dem Mausrad scrollen. Esc oder ein Klick ins Leere schließt.")))
 switch(p, tr("Dropdown einschalten"), cfg["dropdown"], lambda v: save(dropdown=v))
@@ -263,7 +267,7 @@ p.add(label(tr("Wetter kommt von open-meteo.com, der eingetragene Ort wird dorth
 GROUPS = [
     (tr("Sprache"), [(tr("Sprache"), "preferences-desktop-locale", "language idioma lingvo lingua 语言")]),
     (tr("Erscheinungsbild"), [(tr("Hintergrund"), "preferences-desktop-wallpaper", "bild wallpaper"), (tr("Farben"), "preferences-desktop-theme", "palette design thema"),
-        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid", "widgets wetter news uhr kalender")]),
+        (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Startmenü"), "view-app-grid", "menü effekte cyber anime"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid", "widgets wetter news uhr kalender")]),
     (tr("Hardware"), [(tr("Bildschirm"), "preferences-desktop-display", "auflösung helligkeit umkehren monitor"), (tr("Ton"), "preferences-desktop-sound", "audio lautstärke mikrofon"),
         (tr("Tastatur"), "preferences-desktop-keyboard", "sprache layout"), (tr("Maus & Touchpad"), "preferences-desktop-mouse", "zeiger scrollen"),
         (tr("Energie"), "preferences-system-power", "akku standby"), (tr("Speicher"), "drive-harddisk", "festplatte papierkorb")]),
@@ -287,7 +291,7 @@ search = Gtk.SearchEntry(placeholder_text=tr("Einstellungen suchen …"), width_
 top = Gtk.Box(spacing=8, margin=10); top.pack_start(back, False, False, 0); top.pack_end(search, False, False, 0)
 def go(name):
     stack.set_visible_child_name(name); back.set_visible(name != "home"); search.set_visible(name == "home")
-    win.set_title(tr("Einstellungen") if name == "home" else name)
+    title_ = tr("Einstellungen") if name == "home" else name; win.set_title(title_); win.heading.set_text(title_)
     if name == "home": search.set_text(""); search.grab_focus()
 def find(*_):
     q = search.get_text().lower().strip(); found = []
@@ -302,6 +306,6 @@ def first(*_):
 def key(_, e):
     if e.keyval == Gdk.KEY_Escape and stack.get_visible_child_name() != "home": go("home"); return True
 search.connect("search-changed", find); search.connect("activate", first); win.connect("key-press-event", key)
-root = Gtk.Box(orientation=1); root.add(top); root.add(Gtk.Separator()); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); none.hide()
+root = Gtk.Box(orientation=1, margin_bottom=16); root.add(win.header); root.add(top); root.add(Gtk.Separator()); root.pack_start(stack, True, True, 0); win.add(root); win.show_all(); none.hide()
 go(sys.argv[1] if len(sys.argv) > 1 and stack.get_child_by_name(sys.argv[1]) else "home")
 Gtk.main()

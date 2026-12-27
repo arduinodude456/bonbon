@@ -4,6 +4,8 @@
 #include <X11/Xutil.h>
 #include <X11/Xft/Xft.h>
 #include <X11/cursorfont.h>
+#include <X11/extensions/shape.h>
+#include <math.h>
 #include <X11/keysym.h>
 #include <unistd.h>
 #include <signal.h>
@@ -12,8 +14,9 @@
 #include <string.h>
 #define TH 32
 #define B 4
+#define RAD 12   /* runde untere Ecken */
 #define MAXC 128
-typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore; } C;
+typedef struct { Window win, frame; int x,y,w,h, ox,oy,ow,oh, snap, min, ignore, bare; } C;
 static Display *d; static Window root, check; static int sw, sh, n; static C c[MAXC]; static Window active;
 static XftFont *font, *cjk; static Window dock, ghost; static Cursor cur[16];
 /* Arbeitsbereich: Bildschirm ohne Leiste (oben oder unten) */
@@ -30,7 +33,16 @@ static void state(C *k){ long s[2]={k->min?IconicState:NormalState,0}; XChangePr
   XChangeProperty(d,k->win,A[STATE],XA_ATOM,32,PropModeReplace,(unsigned char*)&A[HIDDEN],k->min?1:0); }
 static unsigned long accent(void){ unsigned long v=0xe83e8c; char path[512]; snprintf(path,sizeof path,"%s/.config/bonbon/accent",getenv("HOME")?getenv("HOME"):"");
   FILE *f=fopen(path,"r"); if(f){ unsigned long x; if(fscanf(f,"#%6lx",&x)==1) v=x; fclose(f); } return v; }
+/* bare = Glaspanel: ohne Rahmen, frame ist das Fenster selbst */
+static int BW(C *k){ return k->bare?0:B; }
+static int TT(C *k){ return k->bare?0:TH; }
+static int glass(Window w){ XClassHint h={0,0}; int r=0; if(XGetClassHint(d,w,&h)){ r=h.res_class&&!strcasecmp(h.res_class,"bonbon-glass"); if(h.res_name) XFree(h.res_name); if(h.res_class) XFree(h.res_class); } return r; }
+/* untere Ecken abrunden: oberer Teil als ein Rechteck, darunter Zeile fuer Zeile schmaler */
+static void shape(C *k){ int fw=k->w+2*B, fh=k->h+TH+B; XRectangle r[RAD+1]; r[0]=(XRectangle){0,0,fw,fh-RAD};
+  for(int i=0;i<RAD;i++){ double y=i+0.5; int in=(int)(RAD-sqrt(RAD*RAD-y*y)+0.5); r[i+1]=(XRectangle){in,fh-RAD+i,fw-2*in,1}; }
+  XShapeCombineRectangles(d,k->frame,ShapeBounding,0,0,r,RAD+1,ShapeSet,YXBanded); }
 static void draw(C *k){
+  if(k->bare) return;
   int on=k->win==active, fw=k->w+2*B; GC g=XCreateGC(d,k->frame,0,0);
   XSetForeground(d,g,on?0x2b2b2e:0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,k->h+TH+B);
   XSetForeground(d,g,on?accent():0x3c3c40); XFillRectangle(d,k->frame,g,0,0,fw,2);
@@ -51,7 +63,8 @@ static void draw(C *k){
   XDrawRectangle(d,k->frame,g,cx-33,cy-5,10,10); XDrawLine(d,k->frame,g,cx-61,cy+4,cx-51,cy+4);
   XftColorFree(d,DefaultVisual(d,0),DefaultColormap(d,0),&col); XftDrawDestroy(x); XFreeGC(d,g);
 }
-static void place(C *k){ XMoveResizeWindow(d,k->frame,k->x,k->y,k->w+2*B,k->h+TH+B); XMoveResizeWindow(d,k->win,B,TH,k->w,k->h);
+static void place(C *k){ if(k->bare){ XMoveResizeWindow(d,k->win,k->x,k->y,k->w,k->h); return; }
+  XMoveResizeWindow(d,k->frame,k->x,k->y,k->w+2*B,k->h+TH+B); XMoveResizeWindow(d,k->win,B,TH,k->w,k->h); shape(k);
   XEvent e={0}; e.xconfigure.type=ConfigureNotify; e.xconfigure.event=e.xconfigure.window=k->win; e.xconfigure.x=k->x+B; e.xconfigure.y=k->y+TH; e.xconfigure.width=k->w; e.xconfigure.height=k->h;
   XSendEvent(d,k->win,False,StructureNotifyMask,&e); draw(k); }
 static void focus(C *k){ Window old=active; active=k?k->win:None;
@@ -59,14 +72,14 @@ static void focus(C *k){ Window old=active; active=k?k->win:None;
   C *o=find(old); if(o&&o!=k) draw(o);
   XChangeProperty(d,root,A[ACTIVE],XA_WINDOW,32,PropModeReplace,(unsigned char*)&active,1); }
 static void focustop(void){ Window r,p,*l; unsigned int num; C *best=0; if(XQueryTree(d,root,&r,&p,&l,&num)){ for(int i=(int)num-1;i>=0&&!best;i--){ C *k=find(l[i]); if(k&&!k->min&&k->frame==l[i]) best=k; } if(l) XFree(l); } focus(best); }
-static void minimize(C *k){ k->min=1; state(k); XUnmapWindow(d,k->frame); if(active==k->win) focustop(); }
-static void snap(C *k,int m){ if(m){ if(!k->snap){ k->ox=k->x;k->oy=k->y;k->ow=k->w;k->oh=k->h; } int x,y,w,h; geom(m,&x,&y,&w,&h); k->x=x;k->y=y;k->w=w-2*B;k->h=h-TH-B; }
+static void minimize(C *k){ if(k->bare&&!k->min) k->ignore++; k->min=1; state(k); XUnmapWindow(d,k->frame); if(active==k->win) focustop(); }
+static void snap(C *k,int m){ if(k->bare) return; if(m){ if(!k->snap){ k->ox=k->x;k->oy=k->y;k->ow=k->w;k->oh=k->h; } int x,y,w,h; geom(m,&x,&y,&w,&h); k->x=x;k->y=y;k->w=w-2*B;k->h=h-TH-B; }
   else if(k->snap){ k->x=k->ox;k->y=k->oy;k->w=k->ow;k->h=k->oh; } k->snap=m; place(k); }
 static void maximize(C *k){ snap(k,k->snap==1?0:1); }
 static int zone(int x,int y){ int ay,ah; area(&ay,&ah); int l=x<=2,r=x>=sw-3,t=y<=ay+2,bt=y>=ay+ah-3;
   if(l) return y<ay+60?4:y>ay+ah-60?6:2; if(r) return y<ay+60?5:y>ay+ah-60?7:3; if(t) return x<60?4:x>sw-60?5:1; (void)bt; return 0; }
 static void preview(int m){ if(!m){ XUnmapWindow(d,ghost); return; } int x,y,w,h; geom(m,&x,&y,&w,&h); XMoveResizeWindow(d,ghost,x+6,y+6,w-12,h-12); XSetWindowBackground(d,ghost,accent()); XMapRaised(d,ghost); XClearWindow(d,ghost); }
-static int edges(C *k,int x,int y){ int fw=k->w+2*B, fh=k->h+TH+B, m=0; if(k->snap==1) return 0;
+static int edges(C *k,int x,int y){ int fw=k->w+2*B, fh=k->h+TH+B, m=0; if(k->snap==1||k->bare) return 0;
   if(x<B) m|=1; if(x>=fw-B) m|=2; if(y<3) m|=4; if(y>=fh-B) m|=8; if((m&3)&&y>fh-16) m|=8; if((m&8)&&x<16) m|=1; if((m&8)&&x>fw-16) m|=2; return m; }
 static void closew(C *k){ Atom *p; int num,ok=0; if(XGetWMProtocols(d,k->win,&p,&num)){ while(num--) if(p[num]==A[DEL]) ok=1; XFree(p); }
   if(!ok){ XKillClient(d,k->win); return; }
@@ -76,7 +89,11 @@ static void manage(Window w){
   XWindowAttributes a; if(find(w)||n==MAXC||!XGetWindowAttributes(d,w,&a)||a.override_redirect) return;
   int s=special(w); if(s){ if(s==1) dock=w; XMapWindow(d,w); if(s==2) XLowerWindow(d,w); if(s==3){ XRaiseWindow(d,w); XSetInputFocus(d,w,RevertToPointerRoot,CurrentTime); } return; }
   C *k=&c[n]; memset(k,0,sizeof *k); k->win=w; int ay,ah; area(&ay,&ah); k->w=a.width>sw-2*B?sw-2*B:a.width; k->h=a.height>ah-TH-B?ah-TH-B:a.height;
+  k->bare=glass(w); if(k->bare){ k->w=a.width; k->h=a.height; }
   k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:ay+(ah-k->h-TH)/2+(n%5)*28; if(k->y<ay)k->y=ay; if(k->x<0)k->x=0;
+  if(k->bare){ k->frame=w; XSelectInput(d,w,PropertyChangeMask); n++;
+    XGrabButton(d,AnyButton,AnyModifier,w,False,ButtonPressMask,GrabModeSync,GrabModeAsync,None,None);
+    place(k); list(); focus(k); return; }
   k->frame=XCreateSimpleWindow(d,root,k->x,k->y,k->w+2*B,k->h+TH+B,0,0,0x2b2b2e);
   XSelectInput(d,k->frame,SubstructureRedirectMask|SubstructureNotifyMask|ButtonPressMask|ButtonReleaseMask|PointerMotionMask|LeaveWindowMask|ExposureMask);
   XSelectInput(d,w,PropertyChangeMask); XSetWindowBorderWidth(d,w,0); XAddToSaveSet(d,w);
@@ -85,7 +102,8 @@ static void manage(Window w){
   XGrabButton(d,AnyButton,AnyModifier,w,False,ButtonPressMask,GrabModeSync,GrabModeAsync,None,None);
   XMapWindow(d,w); place(k); list(); focus(k);
 }
-static void unmanage(C *k,int gone){ Window w=k->win; if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame);
+static void unmanage(C *k,int gone){ Window w=k->win; if(!k->bare){ if(!gone){ XReparentWindow(d,w,root,k->x,k->y); XRemoveFromSaveSet(d,w);} XDestroyWindow(d,k->frame); }
+  else if(!gone) XUngrabButton(d,AnyButton,AnyModifier,w);
   int was=active==w; *k=c[--n]; list(); if(was){ active=None; focustop(); } }
 /* ---- Tastenkuerzel ---- */
 static KeyCode k_super[2], k_tab, k_esc, k_print, k_g, k_space;
@@ -146,9 +164,9 @@ int main(void){
     case KeyRelease: keyrelease(&e.xkey); break;
     case MapRequest: k=find(e.xmaprequest.window); if(k) focus(k); else manage(e.xmaprequest.window); break;
     case ConfigureRequest: { XConfigureRequestEvent *q=&e.xconfigurerequest; k=find(q->window);
-      if(k){ if(!k->snap){ if(q->value_mask&CWWidth)k->w=q->width; if(q->value_mask&CWHeight)k->h=q->height; } place(k); }
+      if(k){ if(!k->snap){ if(q->value_mask&CWWidth)k->w=q->width; if(q->value_mask&CWHeight)k->h=q->height; } if(k->bare){ if(q->value_mask&CWX)k->x=q->x; if(q->value_mask&CWY)k->y=q->y; } place(k); }
       else { XWindowChanges w={q->x,q->y,q->width,q->height,q->border_width,q->above,q->detail}; XConfigureWindow(d,q->window,q->value_mask,&w); } } break;
-    case UnmapNotify: k=find(e.xunmap.window); if(k&&e.xunmap.window==k->win){ if(k->ignore) k->ignore--; else if(e.xunmap.event==k->frame) unmanage(k,0); } break;
+    case UnmapNotify: k=find(e.xunmap.window); if(k&&e.xunmap.window==k->win){ if(k->ignore) k->ignore--; else if(e.xunmap.event==(k->bare?root:k->frame)) unmanage(k,0); } break;
     case DestroyNotify: k=find(e.xdestroywindow.window); if(k&&e.xdestroywindow.window==k->win) unmanage(k,1); break;
     case Expose: k=find(e.xexpose.window); if(k&&!e.xexpose.count) draw(k); break;
     case PropertyNotify: k=find(e.xproperty.window); if(k&&(e.xproperty.atom==A[NAME]||e.xproperty.atom==XA_WM_NAME)) draw(k); break;
@@ -178,7 +196,7 @@ int main(void){
       if(e.xclient.message_type==A[ACTIVE]) focus(k);
       else if(e.xclient.message_type==A[CHANGE]) minimize(k);
       else if(e.xclient.message_type==A[CLOSE]) closew(k);
-      else if(e.xclient.message_type==A[MOVERESIZE]){ long *v=e.xclient.data.l; int fw=v[3], fh=v[4]; if(fw<240||fh<120) break;
+      else if(e.xclient.message_type==A[MOVERESIZE]){ long *v=e.xclient.data.l; int fw=v[3], fh=v[4]; if(k->bare||fw<240||fh<120) break;
         if(k->min) focus(k); if(!k->snap){ k->ox=k->x; k->oy=k->y; k->ow=k->w; k->oh=k->h; } k->snap=8; /* Programm darf die Groesse nicht zuruecksetzen */ k->x=v[1]; k->y=v[2]; k->w=fw-2*B; k->h=fh-TH-B; place(k); }
       break;
     }

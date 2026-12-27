@@ -4,7 +4,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd); W=${1:-/var/tmp/bonbonbuild}; R=$W/root; ISO=$W/iso
 M=http://archive.ubuntu.com/ubuntu
 mkdir -p $W
-gcc -O2 -o $SRC/wm/bonbonwm $SRC/wm/bonbonwm.c $(pkg-config --cflags --libs x11 xft)
+gcc -O2 -o $SRC/wm/bonbonwm $SRC/wm/bonbonwm.c $(pkg-config --cflags --libs x11 xft xext) -lm
 [ -e $R/etc/os-release ] || debootstrap --variant=minbase noble $R $M
 cat > $R/etc/apt/sources.list <<L
 deb $M noble main universe restricted multiverse
@@ -47,7 +47,7 @@ mkdir -p $R/etc/NetworkManager/conf.d; : > $R/etc/NetworkManager/conf.d/10-globa
 echo bonbon > $R/etc/hostname; printf '127.0.0.1 localhost bonbon\n' > $R/etc/hosts
 echo 'de_DE.UTF-8 UTF-8' > $R/etc/locale.gen; run locale-gen; echo 'LANG=de_DE.UTF-8' > $R/etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Berlin $R/etc/localtime
-sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.12.1"/' $R/usr/lib/os-release
+sed -i 's/^ID=.*/ID=bonbon/; s/^ID_LIKE=.*/ID_LIKE="ubuntu debian"/; s/^NAME=.*/NAME="Bonbon"/; s/^PRETTY_NAME=.*/PRETTY_NAME="Bonbon 0.13.0"/' $R/usr/lib/os-release
 # Umgekehrte Textkonsole + Boot-Menü
 INV="vt.default_red=255,85,255,85,255,85,255,85,170,0,170,0,170,0,170,0 vt.default_grn=255,255,85,170,255,255,85,85,170,170,0,0,170,170,0,0 vt.default_blu=255,255,255,255,85,85,85,85,170,170,170,170,0,0,0,0"
 cat > $R/etc/default/grub <<G

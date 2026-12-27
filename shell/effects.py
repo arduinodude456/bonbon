@@ -44,7 +44,8 @@ class Effects(Gtk.Window):
             if w.is_minimized() or w.get_window_type() in (Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK): continue
             x, y, ww, wh = w.get_client_window_geometry()
             if w.is_fullscreen(): self.hidden = True
-            wins.append((w.get_xid(), x - B, y - TH, ww + 2 * B, wh + TH + B))
+            if w.get_class_group_name() == "Bonbon-glass": wins.append((w.get_xid(), x, y, ww, wh))   # ohne Rahmen
+            else: wins.append((w.get_xid(), x - B, y - TH, ww + 2 * B, wh + TH + B))
         seen = {"floor"}
         f = self.surfaces.get("floor") or Surface(0, floor, self.W); f.y = floor; f.max = FLOORH; self.surfaces["floor"] = f
         for n, (xid, x, y, w, h) in enumerate(wins):

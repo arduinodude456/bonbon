@@ -15,7 +15,7 @@ jobs:
       - name: Werkzeuge
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libx11-dev libxft-dev debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools
+          sudo apt-get install -y build-essential pkg-config libx11-dev libxft-dev libxext-dev debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools
       - name: ESP32-Firmware bauen
         run: |
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$RUNNER_TEMP" sh
@@ -36,4 +36,4 @@ jobs:
           cd /mnt/bonbon
           sha256sum bonbon.iso | sudo tee bonbon.iso.sha256
           sudo tar -czf bonbon-update.tar.gz -C "$GITHUB_WORKSPACE" shell session assets theme wm/bonbonwm esp32
-          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 bonbon-update.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.12.1 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."
+          gh release create "build-${{ github.run_number }}" bonbon.iso bonbon.iso.sha256 bonbon-update.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bonbon 0.13.0 (Build ${{ github.run_number }})" --notes "Mit EtchDroid auf einen Stick schreiben. Secure Boot ausschalten."

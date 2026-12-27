@@ -94,7 +94,7 @@ CONF = os.path.expanduser("~/.config/bonbon"); FILE = os.path.join(CONF, "settin
 DEFAULTS = {"migrated": 0, "palette": "Himbeere", "panel_top": False, "panel_size": 44, "pinned": ["files","store","settings","web"], "desktop": ["files","store","settings"],
     "favorites": ["web","files","write","media"], "menu_label": True, "show_date": True, "clock_seconds": False, "wallpaper": "",
     "layout": "de", "repeat_delay": 500, "repeat_rate": 30, "mouse_speed": 0.0, "natural_scroll": False, "tap": True, "blank": 0, "lefty": False,
-    "edge": False, "lang": "de", "effect": "off", "dropdown": True, "widgets": ["clock", "weather", "calendar", "news", "system", "notes"], "city": "", "feed": "", "night": "off", "brightness": 100, "welcomed": False}
+    "edge": False, "lang": "de", "effect": "off", "dropdown": True, "widgets": ["clock", "weather", "calendar", "news", "system", "notes"], "city": "", "feed": "", "night": "off", "brightness": 100, "welcomed": False, "menu_fx": "standard"}
 def load():
     try:
         with open(FILE) as f: return {**DEFAULTS, **json.load(f)}

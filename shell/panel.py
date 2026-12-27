@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Leiste, Startmenü und Desktop"""
 import time, getpass, signal, threading
-import notifications, edge, desklets, dropdown
+import notifications, edge, desklets, dropdown, menufx
 from common import *
 from i18n import tr
 from desktop import Desktop
@@ -86,7 +86,7 @@ foot = Gtk.Box(homogeneous=True, spacing=4)
 for t, ic, cmd, q in [(tr("Abmelden"),"system-log-out",["pkill","bonbonwm"],tr("Abmelden?")), (tr("Standby"),"system-suspend",["systemctl","suspend"],tr("In den Standby gehen?")),
         ("Neustart","system-reboot",["systemctl","reboot"],tr("Jetzt neu starten?")), (tr("Aus"),"system-shutdown",["systemctl","poweroff"],tr("Jetzt ausschalten?"))]:
     foot.add(button(t, ic, lambda c=cmd, q=q: power(c, q), 22))
-outer.add(foot); menu.add(outer)
+outer.add(foot); fx = menufx.Fx(menu, outer)
 def fill(*_):
     for c in lst.get_children(): c.destroy()
     q = search.get_text().lower(); all_ = apps(); fav = load()["favorites"]
@@ -120,7 +120,7 @@ menu.connect("hide", lambda *_: closed_at.__setitem__(0, time.monotonic()))
 def toggle():
     if menu.get_visible(): menu.hide(); return
     if time.monotonic() - closed_at[0] < 0.3: return    # gerade erst durch denselben Klick geschlossen
-    place_menu(); search.set_text(""); menu.show_all(); pick(tr("Favoriten")); menu.present(); search.grab_focus()
+    place_menu(); search.set_text(""); fx.prepare(load()["menu_fx"]); menu.show_all(); pick(tr("Favoriten")); menu.present(); search.grab_focus(); fx.start()
 menu.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (menu.hide() or True))
 def lost(*_):
     def later():
