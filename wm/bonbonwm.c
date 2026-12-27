@@ -151,7 +151,8 @@ static void manage(Window w){
   int s=special(w); if(s){ if(s==1) dock=w; XMapWindow(d,w); if(s==2) XLowerWindow(d,w); if(s==3){ XRaiseWindow(d,w); XSetInputFocus(d,w,RevertToPointerRoot,CurrentTime); } return; }
   C *k=&c[n]; memset(k,0,sizeof *k); k->win=w; int ay,ah; area(&ay,&ah); k->w=a.width>sw-2*B?sw-2*B:a.width; k->h=a.height>ah-TH-B?ah-TH-B:a.height;
   k->bare=glass(w); if(k->bare){ k->w=a.width; k->h=a.height; }
-  k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:ay+(ah-k->h-TH)/2+(n%5)*28; if(k->y<ay)k->y=ay; if(k->x<0)k->x=0;
+  k->x=a.x?a.x:(sw-k->w)/2+(n%5)*28; k->y=a.y?a.y:ay+(ah-k->h-TH)/2+(n%5)*28; if(!k->bare){ int fw=k->w+2*B, fh=k->h+TH+B; if(k->x+fw>sw)k->x=sw-fw; if(k->y+fh>ay+ah)k->y=ay+ah-fh; }   /* nicht unter die Leiste */
+  if(k->y<ay)k->y=ay; if(k->x<0)k->x=0;
   if(k->bare){ k->frame=w; XSelectInput(d,w,PropertyChangeMask); n++;
     XGrabButton(d,AnyButton,AnyModifier,w,False,ButtonPressMask,GrabModeSync,GrabModeAsync,None,None);
     place(k); list(); focus(k); return; }

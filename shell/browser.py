@@ -62,8 +62,12 @@ def key(w, e):
     else: return False
     return True
 
+# Webseiten einsperren (bei WebKit 4.1 standardmaessig aus), aber nur wenn das System es erlaubt
+import shutil, subprocess
+if shutil.which("bwrap") and subprocess.run(["bwrap", "--unshare-all", "--ro-bind", "/", "/", "true"], capture_output=True).returncode == 0:
+    WebKit2.WebContext.get_default().set_sandbox_enabled(True)
 colors()
-win = Gtk.Window(title="Bonbon Web"); win.set_default_size(1000, 640); win.connect("destroy", Gtk.main_quit); win.connect("key-press-event", key)
+win = Gtk.Window(title="Bonbon Web"); win.set_default_size(1000, 640); win.set_icon_name("web-browser"); win.connect("destroy", Gtk.main_quit); win.connect("key-press-event", key)
 box = Gtk.Box(orientation=1); win.add(box); bar = Gtk.Box(spacing=4, margin=4); box.add(bar)
 for name, action in (("go-previous", lambda: current().go_back()), ("go-next", lambda: current().go_forward()), ("view-refresh", lambda: current().reload())):
     b = Gtk.Button.new_from_icon_name(name, Gtk.IconSize.BUTTON); b.connect("clicked", lambda _, a=action: a()); bar.add(b)
