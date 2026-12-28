@@ -165,6 +165,7 @@ def icon_menu(e, d, i):
     else: context(e, [(tr("Öffnen"), d.items[i][1])] + entries_for(i))
 def desk_menu(e, d):
     context(e, [(tr("Symbole anordnen"), d.arrange), (tr("Alle auswählen"), lambda: d.select(d.items)),
+        ("Symbole einstellen …", lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Desktop"])),
         (tr("Hintergrund ändern …"), lambda: run([sys.executable, os.path.join(BASE,"shell","settings.py"), "Hintergrund"]))])
 # ---- Kalender und Schnellregler ----
 pop = {"win": None, "name": "", "closed": 0.0}
@@ -271,12 +272,13 @@ def rebuild():
     items = {}
     for i in (["installer"] if LIVE else []) + c["desktop"]:
         if i in all_:
-            n, ic, cb, _ = all_[i]; items[i] = (n, img(ic, 48), cb)
-    d = Desktop(items, (W, H - P), P if c["panel_top"] else 0, icon_menu, desk_menu); desk.add(d); desk.show_all(); desklets.attach(d.fixed)
+            n, ic, cb, _ = all_[i]; items[i] = (n, img(ic, c["icon_size"]), cb)
+    d = Desktop(items, (W, H - P), P if c["panel_top"] else 0, icon_menu, desk_menu, c["icon_size"], c["icons_right"], c["icons_grid"]); desk.add(d); desk.show_all(); desklets.attach(d.fixed)
     bar.set_size_request(W, P); bar.resize(W, P); bar.move(0, 0 if c["panel_top"] else H-P)
     row = Gtk.Box(spacing=4, margin_start=4, margin_end=8)
     lg = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(LOGO, ic_size+2, ic_size+2))
     start = button(tr("Menü") if c["menu_label"] else "", lg, toggle); row.add(start)
+    row.add(notifications.bell())
     for i in c["pinned"]:
         if i not in all_: continue
         n, ic, cb, _ = all_[i]; b = button("", img(ic, ic_size), cb); b.set_tooltip_text(n)

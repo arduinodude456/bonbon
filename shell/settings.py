@@ -288,10 +288,19 @@ def seite17(p):
     for name, key, hint in ((tr("Ort für das Wetter"), "city", "Berlin"), (tr("Adresse der Nachrichten (RSS)"), "feed", NEWS)):
         entry = Gtk.Entry(text=cfg[key], placeholder_text=hint, width_chars=28); entry.connect("changed", lambda e, key=key: save(**{key: e.get_text()})); row(p, name, entry)
     p.add(label(tr("Wetter kommt von open-meteo.com, der eingetragene Ort wird dorthin gesendet.")))
+@lazy("Desktop")
+def desktop_page(p):
+    def side(v):   # neue Seite: Symbole neu anordnen
+        try: os.remove(os.path.join(CONF, "desktop.json"))
+        except OSError: pass
+        save(icons_right=v == "1")
+    choice(p, "Symbolgröße", [(32, "Klein"), (48, "Normal"), (64, "Groß"), (96, "Riesig")], cfg["icon_size"], lambda v: save(icon_size=int(v)))
+    choice(p, "Anordnung", [(0, "Links"), (1, "Rechts")], int(cfg["icons_right"]), side)
+    switch(p, "Am Raster ausrichten", cfg["icons_grid"], lambda v: save(icons_grid=v))
 # ---- Uebersicht wie bei Mint: Gruppen mit Symbolen, Suche, Zurueck ----
 GROUPS = [
     (tr("Sprache"), [(tr("Sprache"), "preferences-desktop-locale", "language idioma lingvo lingua 语言")]),
-    (tr("Erscheinungsbild"), [(tr("Hintergrund"), "preferences-desktop-wallpaper", "bild wallpaper"), (tr("Farben"), "preferences-desktop-theme", "palette design thema"),
+    (tr("Erscheinungsbild"), [(tr("Hintergrund"), "preferences-desktop-wallpaper", "bild wallpaper"), ("Desktop", "user-desktop", "symbole icons größe raster"), (tr("Farben"), "preferences-desktop-theme", "palette design thema"),
         (tr("Leiste"), "preferences-desktop", "panel menü uhr apps"), (tr("Startmenü"), "view-app-grid", "menü effekte cyber anime"), (tr("Effekte"), "weather-snow", "schnee regen snow rain"), ("Dropdown", "view-grid-symbolic", "widgets wetter news uhr kalender")]),
     (tr("Hardware"), [(tr("Bildschirm"), "preferences-desktop-display", "auflösung helligkeit umkehren monitor"), (tr("Ton"), "preferences-desktop-sound", "audio lautstärke mikrofon"),
         (tr("Tastatur"), "preferences-desktop-keyboard", "sprache layout"), (tr("Maus & Touchpad"), "preferences-desktop-mouse", "zeiger scrollen"),

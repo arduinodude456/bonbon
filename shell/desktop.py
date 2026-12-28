@@ -2,12 +2,12 @@
 import json
 from common import *
 POS = os.path.join(CONF, "desktop.json")
-CW, CH = 112, 104
 class Desktop(Gtk.EventBox):
-    def __init__(self, items, size, top, menu_for, menu_bg):
+    def __init__(self, items, size, top, menu_for, menu_bg, icon=48, right=False, grid=True):
         """items: id -> (Name, Bild-Widget, Start)"""
         super().__init__(); self.set_visible_window(False)
         self.W, self.H = size; self.top = top; self.menu_for = menu_for; self.menu_bg = menu_bg
+        self.cw, self.ch = max(112, icon + 48), icon + 56; self.right = right; self.grid = grid
         self.fixed = Gtk.Fixed(); self.add(self.fixed)
         self.items = {}; self.sel = set(); self.drag = None; self.band_from = None
         try:
@@ -19,7 +19,7 @@ class Desktop(Gtk.EventBox):
         for i, (name, image, launch) in items.items():
             box = Gtk.Box(orientation=1, spacing=4); box.add(image)
             box.add(Gtk.Label(label=name, wrap=True, justify=2, max_width_chars=13, lines=2, ellipsize=3))
-            ev = Gtk.EventBox(); ev.add(box); ev.set_size_request(CW - 8, CH - 8); ev.get_style_context().add_class("dicon")
+            ev = Gtk.EventBox(); ev.add(box); ev.set_size_request(self.cw - 8, self.ch - 8); ev.get_style_context().add_class("dicon")
             ev.add_events(Gdk.EventMask.BUTTON_MOTION_MASK)
             ev.connect("button-press-event", self.item_press, i); ev.connect("motion-notify-event", self.item_motion); ev.connect("button-release-event", self.item_release)
             if i not in self.pos: self.pos[i] = self.free(None)
@@ -29,16 +29,18 @@ class Desktop(Gtk.EventBox):
         self.connect("button-press-event", self.bg_press); self.connect("motion-notify-event", self.bg_motion); self.connect("button-release-event", self.bg_release)
     # ---- Raster ----
     def clamp(self, x, y):
-        return (max(8, min(int(x), self.W - CW)), max(self.top + 8, min(int(y), self.top + self.H - CH)))
+        return (max(0, min(int(x), self.W - self.cw + 8)), max(self.top + 8, min(int(y), self.top + self.H - self.ch)))
     def cell(self, x, y):
         x, y = self.clamp(x, y)
-        return self.clamp(8 + round((x - 8) / CW) * CW, self.top + 8 + round((y - self.top - 8) / CH) * CH)
+        x0 = self.W - self.cw if self.right else 8
+        return self.clamp(x0 + round((x - x0) / self.cw) * self.cw, self.top + 8 + round((y - self.top - 8) / self.ch) * self.ch)
     def free(self, want, skip=()):
         """naechstes freies Rasterfeld bei 'want', sonst spaltenweise von links oben"""
         used = {p for i, p in self.pos.items() if i not in skip}
-        cells = [(8 + c * CW, self.top + 8 + r * CH) for c in range(max(1, (self.W - 8) // CW)) for r in range(max(1, (self.H - 8) // CH))]
+        cells = [(self.W - (c + 1) * self.cw if self.right else 8 + c * self.cw, self.top + 8 + r * self.ch) for c in range(max(1, (self.W - 8) // self.cw)) for r in range(max(1, (self.H - 8) // self.ch))]
         left = [p for p in cells if p not in used] or cells
         if want is None: return left[0]
+        if not self.grid: return self.clamp(*want)   # frei: genau dort, wo losgelassen wurde
         w = self.cell(*want)
         return min(left, key=lambda p: (p[0] - w[0]) ** 2 + (p[1] - w[1]) ** 2)
     def save(self):
@@ -98,6 +100,6 @@ class Desktop(Gtk.EventBox):
         x0, y0, keep = self.band_from
         x, y, w, h = int(min(x0, e.x_root)), int(min(y0, e.y_root)), int(abs(e.x_root - x0)), int(abs(e.y_root - y0))
         self.fixed.move(self.band, x, y); self.band.set_size_request(max(w, 1), max(h, 1)); self.band.show()
-        self.select(keep | {i for i, (px, py) in self.pos.items() if px < x + w and px + CW - 8 > x and py < y + h and py + CH - 8 > y})
+        self.select(keep | {i for i, (px, py) in self.pos.items() if px < x + w and px + self.cw - 8 > x and py < y + h and py + self.ch - 8 > y})
     def bg_release(self, *_):
         self.band_from = None; self.band.hide()
