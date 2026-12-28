@@ -89,6 +89,7 @@ def memory():
     with open("/proc/meminfo") as f: m = {l.split(":")[0]: int(l.split()[1]) for l in f}
     return 1 - m["MemAvailable"] / m["MemTotal"]
 
+AW, AH = 180, 36   # Groesse des Pfeils
 class Drop:
     def __init__(self):
         self.win = None; self.timers = []; self.from_y = None
@@ -104,6 +105,48 @@ class Drop:
         s.connect("motion-notify-event", self.pull)
         s.connect("scroll-event", lambda _, e: e.direction == Gdk.ScrollDirection.DOWN and self.open())
         GLib.timeout_add(1000, self.keep)
+        # Pfeil (breites V): erscheint, wenn die Maus oben ankommt; anklicken oder herunterziehen oeffnet
+        a = self.arrow = Gtk.Window(type=Gtk.WindowType.POPUP); av = a.get_screen().get_rgba_visual()
+        if av: a.set_visual(av)
+        a.set_app_paintable(True); a.set_default_size(AW, AH); a.connect("draw", self.draw_arrow)
+        a.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.BUTTON_MOTION_MASK)
+        a.connect("button-press-event", self.arrow_press); a.connect("motion-notify-event", self.arrow_drag); a.connect("button-release-event", self.arrow_release)
+        self.grabbed = None; self.since = 0.0
+        GLib.timeout_add(80, self.watch)
+    def top(self):
+        c = load(); return c["panel_size"] if c["panel_top"] else 0
+    def watch(self):
+        a = self.arrow; screen = Gdk.Screen.get_default()
+        if self.grabbed is not None: return True
+        _, x, y, mask = screen.get_root_window().get_device_position(Gdk.Display.get_default().get_default_seat().get_pointer())
+        left = (screen.get_width() - AW) // 2; top = self.top(); shown = a.get_visible()
+        near = y < top + 16 or (shown and y < top + AH + 24 and left - 60 < x < left + AW + 60)
+        held = mask & Gdk.ModifierType.BUTTON1_MASK   # z.B. beim Fensterziehen nicht stoeren
+        if near and (shown or not held) and not self.win and load()["dropdown"]:
+            if not shown: self.since = time.monotonic(); a.move(left, top); a.show(); a.get_window().set_cursor(Gdk.Cursor.new_from_name(a.get_display(), "pointer"))
+            a.get_window().raise_(); a.queue_draw()
+        elif shown: a.hide()
+        return True
+    def draw_arrow(self, _, cr):
+        t = time.monotonic(); fade = min(1, (t - self.since) / 0.2); bob = 2 * math.sin(t * 5)
+        cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0.004); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
+        cr.push_group()
+        cr.set_source_rgba(0.12, 0.03, 0.12, 0.7); cr.move_to(0, 0); cr.line_to(AW, 0); cr.curve_to(AW - 25, 0, AW - 30, AH, AW - 60, AH); cr.line_to(60, AH); cr.curve_to(30, AH, 25, 0, 0, 0); cr.fill()
+        cr.move_to(AW / 2 - 30, 11 + bob); cr.line_to(AW / 2, 24 + bob); cr.line_to(AW / 2 + 30, 11 + bob); neon(cr, (1.0, 0.54, 0.76), 4)
+        cr.pop_group_to_source(); cr.paint_with_alpha(fade); return True
+    def arrow_press(self, _, e):
+        if e.button == 1: self.grabbed = e.y_root
+        return True
+    def arrow_drag(self, a, e):
+        if self.grabbed is not None:
+            dy = max(0, e.y_root - self.grabbed); a.move((a.get_screen().get_width() - AW) // 2, int(self.top() + dy)); a.queue_draw()
+            if dy > 60: self.grabbed = None; a.hide(); self.open()
+        return True
+    def arrow_release(self, a, e):
+        if self.grabbed is None: return True
+        dy = e.y_root - self.grabbed; self.grabbed = None; a.hide()
+        if dy < 8: self.open()   # einfacher Klick
+        return True
     def clear(self, _, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0.004); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER); return False
     def keep(self):
@@ -122,7 +165,7 @@ class Drop:
         # Weichzeichnen: stark verkleinern und wieder vergroessern
         small = shot.scale_simple(W // 12, H // 12, GdkPixbuf.InterpType.BILINEAR).scale_simple(W // 24, H // 24, GdkPixbuf.InterpType.BILINEAR)
         blur = small.scale_simple(W // 8, H // 8, GdkPixbuf.InterpType.BILINEAR).scale_simple(W, H, GdkPixbuf.InterpType.BILINEAR)
-        w = self.win = Gtk.Window(type=Gtk.WindowType.POPUP); w.get_style_context().add_class("drop")
+        self.arrow.hide(); w = self.win = Gtk.Window(type=Gtk.WindowType.POPUP); w.get_style_context().add_class("drop")
         v = s.get_rgba_visual()
         if v: w.set_visual(v)
         w.set_app_paintable(True); w.set_default_size(W, H); w.move(0, 0); self.t = 0.0; self.strip.hide()
