@@ -23,6 +23,7 @@ COMMANDS = {
     "einstellungen": (tr("Einstellungen"), "einstellungen", py("settings")),
     "dateien": (tr("Dateien öffnen"), "dateien|ordner öffnen", py("files")),
     "terminal": (tr("Terminal"), "terminal|konsole", py("terminal")),
+    "einfuehrung": ("Einführung", "einführung|hilfe|tipps|tutorial", py("welcome")),
     "standby": (tr("Standby"), "standby|schlafen", sh("systemctl", "suspend")),
     "neustart": (tr("Neu starten"), "neustart|neu starten", sh("systemctl", "reboot")),
     "aus": (tr("PC ausschalten"), "ausschalten|herunterfahren|pc aus|pc ausschalten", sh("systemctl", "poweroff")),

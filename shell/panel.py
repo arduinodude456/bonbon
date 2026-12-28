@@ -24,6 +24,7 @@ OWN["sorter"] = (tr("Aufräumen"),"folder-saved-search",lambda: app("sorter"),tr
 OWN["terminal"] = (tr("Terminal"),"utilities-terminal",lambda: app("terminal"),tr("System"))
 OWN["updates"] = (tr("Update-Verwaltung"),"system-software-update",lambda: app("updates"),tr("System"))
 OWN["tasks"] = (tr("Task-Manager"),"utilities-system-monitor",lambda: app("tasks"),tr("System"))
+OWN["welcome"] = ("Einführung","help-about",lambda: app("welcome"),tr("System"))
 if LIVE: OWN["installer"] = ("Bonbon installieren","drive-harddisk",lambda: app("installer"),tr("System"))
 SKIP = ("bonbon-web", "abiword", "mpv")   # schon unter eigenem Namen dabei
 CATS = [(tr("Favoriten"),"starred"),(tr("Alle"),"view-app-grid"),(tr("Internet"),"applications-internet"),(tr("Büro"),"applications-office"),(tr("Multimedia"),"applications-multimedia"),
