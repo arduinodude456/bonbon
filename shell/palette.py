@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Windows+Leertaste: Fensteruebersicht, Befehle und „Ich will …" mit lokaler KI"""
-import cairo, json, math, re, time, signal, threading, difflib, shlex, shutil, urllib.request
+"""Windows+Leertaste: Fensteruebersicht, Befehle und „Ich will …" nach festen Regeln"""
+import cairo, json, math, re, time, signal, difflib, shlex, shutil
 from common import *
 from i18n import tr
 import sorter
@@ -28,7 +28,7 @@ COMMANDS = {
     "aus": (tr("PC ausschalten"), "ausschalten|herunterfahren|pc aus|pc ausschalten", sh("systemctl", "poweroff")),
 }
 ASK = ("standby", "neustart", "aus")
-# verschiedene Woerter, gleiche Bedeutung (wirkt auch ohne KI)
+# verschiedene Woerter, gleiche Bedeutung 
 SAME = {"lautstärke": "ton", "sound": "ton", "audio": "ton", "musik": "ton", "runter": "leiser", "niedriger": "leiser", "weniger": "leiser",
     "hoch": "lauter", "höher": "lauter", "mehr": "lauter", "wifi": "wlan", "ausmachen": "aus", "anmachen": "an", "einschalten": "an"}
 FILLER = "bitte mach mache den die das mal etwas".split()
@@ -69,27 +69,6 @@ def recipe_match(text):
     words = set(re.findall(r"[a-zäöüß]+|网站|编程|写|作业", text.lower()))
     best = max(recipes().items(), key=lambda kv: len(words & set(kv[1]["worte"].split())))
     return best[0] if words & set(best[1]["worte"].split()) else None
-
-# ---- lokale KI ----
-class AI:
-    proc = None
-    def start(self):
-        if sorter.installed() and not self.proc:
-            self.proc = subprocess.Popen([sorter.SERVER, "-m", sorter.MODEL, "--host", "127.0.0.1", "--port", str(sorter.PORT + 1), "-c", "1024"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    def stop(self):
-        if self.proc: self.proc.terminate()
-    def choose(self, text, options):
-        """options: id -> Beschreibung. Antwort ist eine id oder None (durch die Grammatik erzwungen)"""
-        url = "http://127.0.0.1:%d" % (sorter.PORT + 1)
-        for _ in range(60):
-            try: urllib.request.urlopen(url + "/health", timeout=2); break
-            except OSError: time.sleep(0.5)
-        body = {"temperature": 0, "max_tokens": 12, "grammar": "root ::= " + " | ".join('"%s"' % k for k in [*options, "nichts"]), "messages": [
-            {"role": "system", "content": "Wähle die passende Aktion. Antworte nur mit der Kennung, sonst mit nichts.\n" + "\n".join("%s: %s" % kv for kv in options.items())},
-            {"role": "user", "content": text}]}
-        r = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(r, timeout=60) as a: t = json.load(a)["choices"][0]["message"]["content"].strip()
-        return t if t in options else None
 
 # ---- Fenster anordnen ----
 def slot(name):
@@ -135,7 +114,7 @@ class Palette(Gtk.Window):
         super().__init__(type=Gtk.WindowType.POPUP)
         theme(); p = Gtk.CssProvider(); p.load_from_data(recolor(STYLE.decode(), load()["palette"]).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 800)
-        self.ai = AI(); self.hit = None; self.closing = False; s = Gdk.Screen.get_default(); W, H = s.get_width(), s.get_height()
+        self.hit = None; self.closing = False; s = Gdk.Screen.get_default(); W, H = s.get_width(), s.get_height()
         self.get_style_context().add_class("palette"); self.set_default_size(W, H); self.move(0, 0); self.set_app_paintable(True)
         thumbs = self.thumbs(W)   # vor dem Anzeigen aufnehmen
         box = Gtk.Box(orientation=1, spacing=14, margin=40); self.add(box)
@@ -145,7 +124,7 @@ class Palette(Gtk.Window):
         self.entry.connect("changed", self.typed); self.entry.connect("activate", self.enter)
         self.connect("draw", self.background); self.connect("key-press-event", lambda _, e: e.keyval == Gdk.KEY_Escape and (self.close_all() or True))
         self.connect("map-event", self.grab); self.show_all(); self.entry.grab_focus()
-        GLib.timeout_add(50, lambda: self.queue_draw() or True); self.ai.start()
+        GLib.timeout_add(50, lambda: self.queue_draw() or True)
     def thumbs(self, W):
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, valign=1, max_children_per_line=max(2, W // 320), column_spacing=18, row_spacing=18)
         screen = Wnck.Screen.get_default(); screen.force_update(); display = Gdk.Display.get_default()
@@ -195,25 +174,9 @@ class Palette(Gtk.Window):
         return self.command(m[0][1]) if m else None
     def typed(self, e):
         text = e.get_text(); self.hit = self.find(text) if text.strip() else None
-        self.result.set_text("⏎  " + self.hit[0] if self.hit else tr("⏎  KI fragen") if text.strip() and sorter.installed() else "")
+        self.result.set_text("⏎  " + self.hit[0] if self.hit else tr("Dazu habe ich nichts Passendes.") if text.strip() else "")
     def enter(self, e):
-        text = e.get_text().strip()
-        if self.hit: return self.go(self.hit[1])
-        if not text: return
-        if not sorter.installed(): return self.result.set_text("Nicht erkannt. Die KI kannst du in „Aufräumen“ laden.")
-        self.result.set_text(tr("Die KI überlegt …")); want = text.lower().startswith(("ich will", "ich möchte", "i want", "quiero", "mi volas", "volo", "我想", "我要"))
-        options = {k: r["titel"] for k, r in recipes().items()} if want else {i: v[0] for i, v in COMMANDS.items()}
-        def work():
-            try: k = self.ai.choose(text, options)
-            except Exception: k = None
-            def done():
-                if self.closing or e.get_text().strip() != text: return
-                if not k: return self.result.set_text(tr("Dazu habe ich nichts Passendes."))
-                # KI kann sich irren: erst zeigen, zweites Enter fuehrt aus
-                self.hit = (options[k], (lambda: build(k)) if want else self.command(k)[1]); self.result.set_text(tr("Meintest du „%s“?  ⏎") % options[k])
-                if not want and k in ("leiser", "lauter", "stumm"): self.go(self.hit[1])
-            GLib.idle_add(done)
-        threading.Thread(target=work, daemon=True).start()
+        if self.hit: self.go(self.hit[1])
     def go(self, action):
         self.close_all(quit=False)
         def run():
@@ -222,7 +185,7 @@ class Palette(Gtk.Window):
             Gtk.main_quit()
         GLib.timeout_add(150, run)
     def close_all(self, quit=True):
-        self.closing = True; Gdk.Display.get_default().get_default_seat().ungrab(); self.hide(); self.ai.stop()
+        self.closing = True; Gdk.Display.get_default().get_default_seat().ungrab(); self.hide();
         if quit: Gtk.main_quit()
 def main():
     os.makedirs(CONF, exist_ok=True)
