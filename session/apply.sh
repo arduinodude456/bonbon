@@ -38,6 +38,8 @@ for z in 22 24 32 48 64; do
   dirs="$dirs${z}x$z/places,"; sections="$sections[${z}x$z/places]\nSize=$z\nContext=Places\nType=Fixed\n"
 done
 printf "[Icon Theme]\nName=Bonbon-Icons\nComment=Bonbon\nInherits=Papirus,hicolor\nDirectories=$dirs\n$sections" > $I/index.theme
+# Python vorab uebersetzen, damit Programme schneller starten
+python3 -m compileall -q $R/opt/bonbon/shell >/dev/null 2>&1 || true
 # Browser & Co.: keine zweiten Fensterknoepfe, der Fenstermanager hat schon welche
 for v in 3.0 4.0; do mkdir -p $R/etc/gtk-$v; printf '[Settings]\ngtk-decoration-layout=:\ngtk-cursor-theme-name=Bonbon\ngtk-font-name=Ubuntu 11\n' > $R/etc/gtk-$v/settings.ini; done
 # Anmeldung, Profile, Laufwerke: auf installierten Systemen im Hintergrund,
